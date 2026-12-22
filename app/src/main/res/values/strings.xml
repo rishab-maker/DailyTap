@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DailyTap</string>
+    <string name="widget_name">DailyTap Quick Tracker</string>
+    <string name="widget_description">See today\'s spend and log payments in one tap</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+</resources>

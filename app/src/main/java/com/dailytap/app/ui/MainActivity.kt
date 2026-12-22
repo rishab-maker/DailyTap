@@ -1,0 +1,387 @@
+package com.dailytap.app.ui
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.dailytap.app.R
+import com.dailytap.app.data.DaySummary
+import com.dailytap.app.data.Expense
+import com.dailytap.app.data.ExpenseDbHelper
+import com.dailytap.app.data.Formatters
+import com.dailytap.app.data.Prefs
+import com.dailytap.app.databinding.ActivityMainBinding
+import com.dailytap.app.databinding.ActivityQuickAddBinding
+import com.dailytap.app.receiver.MidnightScheduler
+import com.dailytap.app.widget.DailyTapWidgetProvider
+import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.io.File
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var db: ExpenseDbHelper
+    private lateinit var todayAdapter: ExpenseAdapter
+    private lateinit var historyAdapter: DaySummaryAdapter
+
+    private var selectedMonthKey = Formatters.currentMonthKey()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        db = ExpenseDbHelper.getInstance(this)
+
+        setupLists()
+        setupNavigation()
+        setupActions()
+        loadSettingsIntoInputs()
+        refreshAll()
+        MidnightScheduler.scheduleNextMidnight(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAll()
+    }
+
+    private fun setupLists() {
+        todayAdapter = ExpenseAdapter(
+            currencyProvider = { Prefs.getCurrency(this) },
+            onClick = { expense -> showExpenseDialog(expense) }
+        )
+        binding.rvTodayExpenses.layoutManager = LinearLayoutManager(this)
+        binding.rvTodayExpenses.adapter = todayAdapter
+
+        historyAdapter = DaySummaryAdapter(
+            currencyProvider = { Prefs.getCurrency(this) },
+            onClick = { day -> showDayDetailsDialog(day) }
+        )
+        binding.rvHistoryDays.layoutManager = LinearLayoutManager(this)
+        binding.rvHistoryDays.adapter = historyAdapter
+    }
+
+    private fun setupNavigation() {
+        binding.bottomNav.setOnItemSelectedListener { item ->
+            binding.sectionToday.visibility = View.GONE
+            binding.sectionHistory.visibility = View.GONE
+            binding.sectionSettings.visibility = View.GONE
+            binding.fabAdd.visibility = View.GONE
+
+            when (item.itemId) {
+                R.id.nav_today -> {
+                    binding.sectionToday.visibility = View.VISIBLE
+                    binding.fabAdd.visibility = View.VISIBLE
+                    refreshToday()
+                }
+
+                R.id.nav_history -> {
+                    binding.sectionHistory.visibility = View.VISIBLE
+                    refreshHistory()
+                }
+
+                R.id.nav_settings -> {
+                    binding.sectionSettings.visibility = View.VISIBLE
+                    loadSettingsIntoInputs()
+                }
+            }
+            true
+        }
+    }
+
+    private fun setupActions() {
+        binding.fabAdd.setOnClickListener { showExpenseDialog(null) }
+        binding.btnPinWidget.setOnClickListener { requestPinWidget() }
+
+        binding.btnPrevMonth.setOnClickListener {
+            selectedMonthKey = Formatters.shiftMonthKey(selectedMonthKey, -1)
+            refreshHistory()
+        }
+        binding.btnNextMonth.setOnClickListener {
+            selectedMonthKey = Formatters.shiftMonthKey(selectedMonthKey, 1)
+            refreshHistory()
+        }
+
+        binding.btnExportCsv.setOnClickListener { exportMonthCsv() }
+        binding.btnShareSummary.setOnClickListener { shareMonthSummary() }
+        binding.btnSaveSettings.setOnClickListener { saveSettings() }
+    }
+
+    private fun refreshAll() {
+        refreshToday()
+        refreshHistory()
+        DailyTapWidgetProvider.updateAllWidgets(this)
+    }
+
+    private fun refreshToday() {
+        val currency = Prefs.getCurrency(this)
+        val todayKey = Formatters.todayDateKey()
+        val monthKey = Formatters.monthKeyFromDateKey(todayKey)
+        val todayTotal = db.getTotalForDate(todayKey)
+        val monthTotal = db.getTotalForMonth(monthKey)
+        val budget = Prefs.getDailyBudgetPaise(this)
+        val items = db.getExpensesForDate(todayKey)
+
+        binding.tvSubtitleDate.text = "${Formatters.formatDayLabel(todayKey)} · resets to ${currency}0 at midnight"
+        binding.tvTodayTotal.text = Formatters.formatAmount(currency, todayTotal)
+        binding.tvMonthBadge.text = "Month: ${Formatters.formatAmount(currency, monthTotal)}"
+
+        if (budget > 0L) {
+            val pct = ((todayTotal * 100L) / budget).toInt().coerceIn(0, 100)
+            binding.progressBudget.visibility = View.VISIBLE
+            binding.tvBudgetHint.visibility = View.VISIBLE
+            binding.progressBudget.progress = pct
+            val colorRes = when {
+                todayTotal > budget -> R.color.accent_red
+                todayTotal >= (budget * 8) / 10 -> R.color.accent_amber
+                else -> R.color.accent_emerald
+            }
+            binding.progressBudget.progressTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
+            val remaining = budget - todayTotal
+            binding.tvBudgetHint.text = if (remaining >= 0L) {
+                "${Formatters.formatAmount(currency, remaining)} left of ${Formatters.formatAmount(currency, budget)} daily budget"
+            } else {
+                "Over budget by ${Formatters.formatAmount(currency, -remaining)}"
+            }
+        } else {
+            binding.progressBudget.visibility = View.GONE
+            binding.tvBudgetHint.visibility = View.GONE
+        }
+
+        // Quick-add buttons
+        val presets = Prefs.getQuickPresets(this)
+        val buttons = listOf(
+            binding.btnAppQuick1,
+            binding.btnAppQuick2,
+            binding.btnAppQuick3,
+            binding.btnAppQuick4
+        )
+        presets.forEachIndexed { i, amount ->
+            buttons[i].text = Formatters.formatCompactPreset(currency, amount)
+            buttons[i].setOnClickListener {
+                val paise = amount * 100L
+                db.addExpense(amountPaise = paise, note = "Quick tap", category = "General")
+                Toast.makeText(
+                    this,
+                    "Added ${Formatters.formatAmount(currency, paise)}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                refreshAll()
+            }
+        }
+
+        todayAdapter.submitList(items)
+        binding.tvEmptyToday.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        binding.rvTodayExpenses.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun refreshHistory() {
+        val currency = Prefs.getCurrency(this)
+        binding.tvSelectedMonth.text = Formatters.formatMonthLabel(selectedMonthKey)
+        val summary = db.getMonthSummary(selectedMonthKey)
+        val days = db.getDaySummariesForMonth(selectedMonthKey)
+
+        binding.tvHistoryMonthTotal.text = Formatters.formatAmount(currency, summary.totalPaise)
+        binding.tvHistoryAvg.text = Formatters.formatAmount(currency, summary.averagePerActiveDayPaise)
+        binding.tvHistoryDays.text = summary.activeDays.toString()
+        binding.tvHistoryHigh.text = summary.highestDay?.let {
+            Formatters.formatAmount(currency, it.totalPaise)
+        } ?: "—"
+
+        historyAdapter.submitList(days)
+        binding.tvEmptyHistory.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE
+        binding.rvHistoryDays.visibility = if (days.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun showExpenseDialog(existing: Expense?) {
+        val currency = Prefs.getCurrency(this)
+        val dialogBinding = ActivityQuickAddBinding.inflate(LayoutInflater.from(this))
+        dialogBinding.tilAmount.prefixText = "$currency "
+
+        var selectedCategory = existing?.category ?: "General"
+        if (existing != null) {
+            val whole = existing.amountPaise % 100L == 0L
+            dialogBinding.etAmount.setText(
+                if (whole) (existing.amountPaise / 100L).toString()
+                else String.format("%.2f", existing.amountPaise / 100.0)
+            )
+            dialogBinding.etNote.setText(existing.note)
+            dialogBinding.btnSave.text = "Update"
+        }
+
+        Formatters.CATEGORIES.forEach { cat ->
+            val chip = Chip(this).apply {
+                text = "${Formatters.categoryIcon(cat)} $cat"
+                isCheckable = true
+                isChecked = cat == selectedCategory
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) selectedCategory = cat
+                }
+            }
+            dialogBinding.chipGroupCategory.addView(chip)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(dialogBinding.root)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        dialogBinding.btnCancel.text = if (existing != null) "Delete" else "Cancel"
+        dialogBinding.btnCancel.setOnClickListener {
+            if (existing != null) {
+                db.deleteExpense(existing.id)
+                Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
+                refreshAll()
+            }
+            dialog.dismiss()
+        }
+
+        dialogBinding.btnSave.setOnClickListener {
+            val paise = Formatters.parseAmountToPaise(dialogBinding.etAmount.text?.toString().orEmpty())
+            if (paise == null) {
+                dialogBinding.tilAmount.error = "Enter a valid amount"
+                return@setOnClickListener
+            }
+            val note = dialogBinding.etNote.text?.toString().orEmpty().trim()
+            if (existing == null) {
+                db.addExpense(amountPaise = paise, note = note, category = selectedCategory)
+            } else {
+                db.updateExpense(existing.id, paise, note, selectedCategory)
+            }
+            refreshAll()
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun showDayDetailsDialog(day: DaySummary) {
+        val currency = Prefs.getCurrency(this)
+        val expenses = db.getExpensesForDate(day.dateKey)
+        if (expenses.isEmpty()) return
+
+        val labels = expenses.map { e ->
+            val note = e.note.ifBlank { e.category }
+            "${Formatters.formatAmount(currency, e.amountPaise)}  ·  $note (${Formatters.formatTime(e.timestamp)})"
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("${Formatters.formatDayLabel(day.dateKey)} — ${Formatters.formatAmount(currency, day.totalPaise)}")
+            .setItems(labels) { _, which ->
+                showExpenseDialog(expenses[which])
+            }
+            .setPositiveButton("Close", null)
+            .show()
+    }
+
+    private fun loadSettingsIntoInputs() {
+        binding.etCurrency.setText(Prefs.getCurrency(this))
+        val budget = Prefs.getDailyBudgetPaise(this)
+        binding.etDailyBudget.setText(if (budget > 0L) (budget / 100L).toString() else "0")
+        binding.etPresets.setText(Prefs.getQuickPresets(this).joinToString(","))
+    }
+
+    private fun saveSettings() {
+        val currency = binding.etCurrency.text?.toString().orEmpty().trim().ifEmpty { "₹" }
+        val budgetStr = binding.etDailyBudget.text?.toString().orEmpty().trim()
+        val budgetPaise = if (budgetStr.isEmpty() || budgetStr == "0") {
+            0L
+        } else {
+            Formatters.parseAmountToPaise(budgetStr) ?: run {
+                Toast.makeText(this, "Invalid budget amount", Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+
+        val presets = binding.etPresets.text?.toString().orEmpty()
+            .split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 1..100000 }
+        if (presets.size != 4) {
+            Toast.makeText(this, "Enter exactly 4 numbers separated by commas", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        Prefs.setCurrency(this, currency)
+        Prefs.setDailyBudgetPaise(this, budgetPaise)
+        Prefs.setQuickPresets(this, presets)
+        refreshAll()
+        Toast.makeText(this, "Settings saved & widget updated", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun requestPinWidget() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(AppWidgetManager::class.java)
+            val provider = ComponentName(this, DailyTapWidgetProvider::class.java)
+            if (manager != null && manager.isRequestPinAppWidgetSupported) {
+                manager.requestPinAppWidget(provider, null, null)
+                return
+            }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Add Home Screen Widget")
+            .setMessage("Long-press any empty space on your phone's home screen → Widgets → DailyTap → drag it onto your home screen.")
+            .setPositiveButton("Got it", null)
+            .show()
+    }
+
+    private fun shareMonthSummary() {
+        val currency = Prefs.getCurrency(this)
+        val summary = db.getMonthSummary(selectedMonthKey)
+        val label = Formatters.formatMonthLabel(selectedMonthKey)
+        val text = buildString {
+            appendLine("DailyTap Summary — $label")
+            appendLine("Total Spent: ${Formatters.formatAmount(currency, summary.totalPaise)}")
+            appendLine("Days Logged: ${summary.activeDays}")
+            appendLine("Daily Avg: ${Formatters.formatAmount(currency, summary.averagePerActiveDayPaise)}")
+            summary.highestDay?.let {
+                appendLine("Highest Day: ${Formatters.formatDayLabel(it.dateKey)} (${Formatters.formatAmount(currency, it.totalPaise)})")
+            }
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "Share Monthly Summary"))
+    }
+
+    private fun exportMonthCsv() {
+        val expenses = db.getExpensesForMonth(selectedMonthKey)
+        if (expenses.isEmpty()) {
+            Toast.makeText(this, "No entries to export for this month", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val currency = Prefs.getCurrency(this)
+        val csv = buildString {
+            appendLine("Date,Time,Amount ($currency),Category,Note")
+            expenses.forEach { e ->
+                val amount = String.format("%.2f", e.amountPaise / 100.0)
+                val safeNote = "\"" + e.note.replace("\"", "\"\"") + "\""
+                appendLine("${e.dateKey},${Formatters.formatTime(e.timestamp)},$amount,${e.category},$safeNote")
+            }
+        }
+        val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+        val file = File(exportDir, "DailyTap-$selectedMonthKey.csv")
+        file.writeText(csv)
+
+        val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, "Export $selectedMonthKey CSV"))
+    }
+}

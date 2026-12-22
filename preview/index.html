@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DailyTap — Interactive PC Preview</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --app: #0b1120;
+      --card: #151f32;
+      --elev: #1e293b;
+      --stroke: #273449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --emerald: #34d399;
+      --emerald-dark: #064e3b;
+      --emerald-ink: #052e16;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #13223b 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 28px 18px 40px;
+    }
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .top-bar h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    .top-bar p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .sim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill-btn {
+      background: var(--elev);
+      color: var(--text);
+      border: 1px solid var(--stroke);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--emerald); }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.primary { background: var(--emerald-dark); color: #6ee7b7; border-color: #059669; }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; justify-items: center; }
+    }
+    /* Android Home Screen Widget Mockup */
+    .side-col { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 18px; }
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .wallpaper {
+      background: linear-gradient(160deg, #1b2a4a 0%, #0d3b3e 60%, #0b1120 100%);
+      border: 1px solid var(--stroke);
+      border-radius: 28px;
+      padding: 18px 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .widget {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #334155;
+      border-radius: 22px;
+      padding: 14px;
+    }
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .widget-kicker { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; }
+    .widget-today { font-size: 28px; font-weight: 800; margin-top: 2px; }
+    .month-pill {
+      background: var(--emerald-dark);
+      color: #6ee7b7;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .widget-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) 44px;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .w-btn {
+      height: 40px;
+      border-radius: 12px;
+      border: none;
+      background: #334155;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .w-btn:hover { background: #475569; }
+    .w-btn.add {
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      font-size: 20px;
+    }
+    .fake-icons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      opacity: 0.45;
+    }
+    .fake-icon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+    }
+    .fake-icon div {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.16);
+    }
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 18px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .info-card strong { color: var(--text); }
+    /* Phone App Shell */
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      background: var(--app);
+      border: 8px solid #1e293b;
+      border-radius: 36px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      min-height: 670px;
+      position: relative;
+    }
+    .app-header {
+      padding: 18px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .app-header h2 { margin: 0; font-size: 22px; }
+    .app-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .app-body {
+      flex: 1;
+      padding: 6px 18px 90px;
+      overflow-y: auto;
+      max-height: 540px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; }
+    .hero-label { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0.05em; }
+    .hero-amount { font-size: 40px; font-weight: 800; margin: 8px 0 6px; }
+    .progress-track {
+      height: 8px;
+      background: var(--elev);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill { height: 100%; background: var(--emerald); transition: width 0.2s ease; }
+    .budget-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .q-btn {
+      height: 42px;
+      border: none;
+      border-radius: 12px;
+      background: var(--elev);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .q-btn:hover { background: #2b3b54; }
+    .list-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 18px 0 10px;
+    }
+    .row-card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+    .row-card:hover { border-color: #3b4f6e; }
+    .row-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--elev);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+    .row-main { flex: 1; min-width: 0; }
+    .row-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .row-amt { font-weight: 800; color: var(--emerald); font-size: 15px; }
+    .empty {
+      background: rgba(21, 31, 50, 0.7);
+      border: 1px dashed var(--stroke);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat-label { font-size: 11px; color: var(--dim); }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .month-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .month-nav button { background: none; border: none; color: var(--text); font-size: 16px; cursor: pointer; padding: 6px 12px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--stroke);
+      background: var(--elev);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .save-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .fab {
+      position: absolute;
+      right: 18px;
+      bottom: 80px;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: var(--emerald);
+      color: var(--emerald-ink);
+      font-size: 26px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(52, 211, 153, 0.35);
+    }
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card);
+      border-top: 1px solid var(--stroke);
+      padding: 10px 8px 14px;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .nav-btn.active { color: var(--emerald); }
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      padding: 20px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--stroke);
+      background: var(--elev);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.selected { background: var(--emerald-dark); border-color: var(--emerald); color: #6ee7b7; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #064e3b;
+      color: #d1fae5;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="top-bar">
+      <div>
+        <h1>DailyTap — PC Interactive Preview</h1>
+        <p id="simDateBanner">Simulated date: Today</p>
+      </div>
+      <div class="sim-bar">
+        <button class="pill-btn primary" id="btnNextDay">Simulate Midnight (Next Day)</button>
+        <button class="pill-btn" id="btnResetDemo">Reset Demo Data</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="side-col">
+        <div>
+          <div class="section-tag">Android Home Screen Widget (Live Preview)</div>
+          <div class="wallpaper">
+            <div class="widget">
+              <div class="widget-header" id="widgetHeader" title="Open Today tab">
+                <div>
+                  <div class="widget-kicker">TODAY · DAILYTAP</div>
+                  <div class="widget-today" id="wToday">₹0</div>
+                </div>
+                <div class="month-pill" id="wMonth">Month: ₹0</div>
+              </div>
+              <div class="widget-btns" id="wBtns"></div>
+            </div>
+            <div class="fake-icons">
+              <div class="fake-icon"><div></div>Phone</div>
+              <div class="fake-icon"><div></div>Camera</div>
+              <div class="fake-icon"><div></div>Maps</div>
+              <div class="fake-icon"><div></div>Notes</div>
+            </div>
+          </div>
+        </div>
+        <div class="info-card">
+          <strong>Try this!</strong><br />
+          1. Tap <strong>+₹20</strong> or <strong>+</strong> right on the widget mockup.<br />
+          2. Hit <strong>Simulate Midnight</strong> above to watch Today reset to <strong>0</strong> while yesterday saves cleanly into History &amp; Month Total.<br />
+          3. Tap any payment row to edit or delete it.
+        </div>
+      </div>
+
+      <div class="phone">
+        <div class="app-header">
+          <div>
+            <h2>DailyTap</h2>
+            <div class="app-sub" id="appSub">Resets to ₹0 at midnight</div>
+          </div>
+          <span class="month-pill" style="font-size:11px;">100% Offline</span>
+        </div>
+
+        <div class="app-body" id="tabToday">
+          <div class="card">
+            <div class="hero-top">
+              <span class="hero-label">TODAY'S SPEND</span>
+              <span class="month-pill" id="heroMonthBadge">Month: ₹0</span>
+            </div>
+            <div class="hero-amount" id="heroToday">₹0</div>
+            <div class="progress-track" id="budgetTrack" style="display:none;">
+              <div class="progress-fill" id="budgetFill"></div>
+            </div>
+            <div class="budget-hint" id="budgetHint" style="display:none;"></div>
+            <div class="quick-row" id="appQuickRow"></div>
+          </div>
+          <div class="list-title">Today's Payments</div>
+          <div id="todayList"></div>
+        </div>
+
+        <div class="app-body" id="tabHistory" style="display:none;">
+          <div class="month-nav">
+            <button id="btnPrevMonth">◀</button>
+            <strong id="histMonthLabel">December 2026</strong>
+            <button id="btnNextMonth">▶</button>
+          </div>
+          <div class="card">
+            <span class="hero-label">MONTH TOTAL</span>
+            <div class="hero-amount" style="color:var(--emerald); font-size:34px;" id="histTotal">₹0</div>
+            <div class="stats-row">
+              <div><div class="stat-label">Daily Avg</div><div class="stat-val" id="histAvg">₹0</div></div>
+              <div><div class="stat-label">Days Logged</div><div class="stat-val" id="histDays">0</div></div>
+              <div><div class="stat-label">Highest Day</div><div class="stat-val" id="histHigh">—</div></div>
+            </div>
+            <div class="btn-row">
+              <button class="pill-btn" id="btnExportCsv">Export CSV</button>
+              <button class="pill-btn primary" id="btnCopySummary">Copy Summary</button>
+            </div>
+          </div>
+          <div class="list-title">Daily Breakdown (tap a day to inspect)</div>
+          <div id="histList"></div>
+        </div>
+
+        <div class="app-body" id="tabSettings" style="display:none;">
+          <div class="card">
+            <strong>Widget &amp; Defaults</strong>
+            <div class="field">
+              <label>Currency symbol</label>
+              <input id="setCurrency" maxlength="3" value="₹" />
+            </div>
+            <div class="field">
+              <label>Optional daily budget (0 = off)</label>
+              <input id="setBudget" type="number" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>4 quick-add buttons (comma separated)</label>
+              <input id="setPresets" value="10,20,50,100" />
+            </div>
+            <button class="save-btn" id="btnSaveSettings">Save Settings</button>
+          </div>
+        </div>
+
+        <button class="fab" id="fabAdd" title="Add custom payment">+</button>
+
+        <div class="bottom-nav">
+          <button class="nav-btn active" data-tab="Today">＋ Today</button>
+          <button class="nav-btn" data-tab="History">📅 History</button>
+          <button class="nav-btn" data-tab="Settings">⚙ Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h3 style="margin:0;" id="modalTitle">Quick Add Payment</h3>
+      <div class="app-sub">Saved offline in your browser preview</div>
+      <div class="field">
+        <label>Amount</label>
+        <input id="mAmount" type="number" step="0.01" placeholder="e.g. 45" />
+      </div>
+      <div class="field">
+        <label>Note (optional)</label>
+        <input id="mNote" maxlength="40" placeholder="e.g. Chai, Auto, Lunch" />
+      </div>
+      <div class="chips" id="mChips"></div>
+      <div class="modal-actions">
+        <button class="pill-btn" id="mCancel">Cancel</button>
+        <button class="pill-btn primary" id="mSave">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="dayModalBg">
+    <div class="modal">
+      <h3 style="margin:0;" id="dayModalTitle">Day Details</h3>
+      <div id="dayModalList" style="margin-top:12px; max-height:300px; overflow-y:auto;"></div>
+      <div class="modal-actions">
+        <button class="pill-btn" id="dayModalClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORE_KEY = "dailytap_preview_v1";
+    const CATS = ["General", "Food", "Travel", "Shop", "Bills"];
+    const ICONS = { General: "💸", Food: "🍜", Travel: "🚌", Shop: "🛍", Bills: "⚡" };
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const dateKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const monthKeyOf = (dk) => dk.slice(0, 7);
+
+    function defaultState() {
+      const today = new Date();
+      const y = new Date(today); y.setDate(today.getDate() - 1);
+      const y2 = new Date(today); y2.setDate(today.getDate() - 2);
+      const tk = dateKeyOf(today), yk = dateKeyOf(y), y2k = dateKeyOf(y2);
+      return {
+        currency: "₹",
+        budget: 0,
+        presets: [10, 20, 50, 100],
+        simDateKey: tk,
+        selectedMonth: monthKeyOf(tk),
+        nextId: 5,
+        expenses: [
+          { id: 1, amount: 20, note: "Chai & biscuit", category: "Food", dateKey: tk, time: "9:15 AM" },
+          { id: 2, amount: 45, note: "Auto to college", category: "Travel", dateKey: tk, time: "10:02 AM" },
+          { id: 3, amount: 180, note: "Lunch combo", category: "Food", dateKey: yk, time: "1:20 PM" },
+          { id: 4, amount: 299, note: "Mobile recharge", category: "Bills", dateKey: y2k, time: "6:45 PM" }
+        ]
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return defaultState();
+    })();
+
+    const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    const fmt = (n) => {
+      const whole = Math.abs(n - Math.round(n)) < 0.005;
+      const loc = state.currency === "₹" ? "en-IN" : undefined;
+      return state.currency + Number(n).toLocaleString(loc, {
+        minimumFractionDigits: whole ? 0 : 2,
+        maximumFractionDigits: whole ? 0 : 2
+      });
+    };
+    const monthLabel = (mk) => {
+      const [y, m] = mk.split("-").map(Number);
+      return new Date(y, m - 1, 1).toLocaleString(undefined, { month: "long", year: "numeric" });
+    };
+    const dayLabel = (dk) => {
+      if (dk === state.simDateKey) return "Today";
+      const [y, m, d] = dk.split("-").map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short" });
+    };
+    const nowTime = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function addExpense(amount, note = "Quick tap", category = "General") {
+      state.expenses.unshift({
+        id: state.nextId++,
+        amount: Number(amount),
+        note: note.trim(),
+        category,
+        dateKey: state.simDateKey,
+        time: nowTime()
+      });
+      state.selectedMonth = monthKeyOf(state.simDateKey);
+      save();
+      render();
+      toast(`Added ${fmt(amount)}`);
+    }
+
+    function render() {
+      const todayKey = state.simDateKey;
+      const monthKey = monthKeyOf(todayKey);
+      const todayItems = state.expenses.filter((e) => e.dateKey === todayKey);
+      const todayTotal = todayItems.reduce((s, e) => s + e.amount, 0);
+      const monthTotal = state.expenses.filter((e) => e.dateKey.startsWith(monthKey)).reduce((s, e) => s + e.amount, 0);
+
+      document.getElementById("simDateBanner").textContent = `Simulated date: ${todayKey}`;
+      document.getElementById("appSub").textContent = `${todayKey} · resets to ${state.currency}0 at midnight`;
+
+      const wToday = document.getElementById("wToday");
+      wToday.textContent = fmt(todayTotal);
+      wToday.style.color =
+        state.budget > 0 && todayTotal > state.budget ? "var(--red)"
+        : state.budget > 0 && todayTotal >= state.budget * 0.8 ? "var(--amber)"
+        : "#ffffff";
+      document.getElementById("wMonth").textContent = `Month: ${fmt(monthTotal)}`;
+
+      const wBtns = document.getElementById("wBtns");
+      wBtns.innerHTML = "";
+      state.presets.forEach((p) => {
+        const b = document.createElement("button");
+        b.className = "w-btn";
+        b.textContent = `+${state.currency}${p}`;
+        b.onclick = () => addExpense(p, "Quick tap", "General");
+        wBtns.appendChild(b);
+      });
+      const custom = document.createElement("button");
+      custom.className = "w-btn add";
+      custom.textContent = "+";
+      custom.onclick = () => openModal(null);
+      wBtns.appendChild(custom);
+
+      document.getElementById("heroToday").textContent = fmt(todayTotal);
+      document.getElementById("heroMonthBadge").textContent = `Month: ${fmt(monthTotal)}`;
+
+      const track = document.getElementById("budgetTrack");
+      const hint = document.getElementById("budgetHint");
+      if (state.budget > 0) {
+        track.style.display = "block";
+        hint.style.display = "block";
+        const pct = Math.min(100, Math.round((todayTotal / state.budget) * 100));
+        const fill = document.getElementById("budgetFill");
+        fill.style.width = pct + "%";
+        fill.style.background =
+          todayTotal > state.budget ? "var(--red)"
+          : todayTotal >= state.budget * 0.8 ? "var(--amber)"
+          : "var(--emerald)";
+        const rem = state.budget - todayTotal;
+        hint.textContent = rem >= 0
+          ? `${fmt(rem)} left of ${fmt(state.budget)} daily budget`
+          : `Over budget by ${fmt(-rem)}`;
+      } else {
+        track.style.display = "none";
+        hint.style.display = "none";
+      }
+
+      const appQuick = document.getElementById("appQuickRow");
+      appQuick.innerHTML = "";
+      state.presets.forEach((p) => {
+        const b = document.createElement("button");
+        b.className = "q-btn";
+        b.textContent = `+${state.currency}${p}`;
+        b.onclick = () => addExpense(p, "Quick tap", "General");
+        appQuick.appendChild(b);
+      });
+
+      const listEl = document.getElementById("todayList");
+      if (!todayItems.length) {
+        listEl.innerHTML = `<div class="empty">No payments yet today.<br/>Tap a quick button above or + to log one.</div>`;
+      } else {
+        listEl.innerHTML = "";
+        todayItems.forEach((e) => {
+          const row = document.createElement("div");
+          row.className = "row-card";
+          row.innerHTML = `
+            <div class="row-icon">${ICONS[e.category] || "💸"}</div>
+            <div class="row-main">
+              <div class="row-title">${escapeHtml(e.note || e.category)}</div>
+              <div class="row-meta">${e.category} · ${e.time}</div>
+            </div>
+            <div class="row-amt">${fmt(e.amount)}</div>
+          `;
+          row.onclick = () => openModal(e);
+          listEl.appendChild(row);
+        });
+      }
+
+      // History
+      const selM = state.selectedMonth;
+      document.getElementById("histMonthLabel").textContent = monthLabel(selM);
+      const mItems = state.expenses.filter((e) => e.dateKey.startsWith(selM));
+      const byDay = {};
+      mItems.forEach((e) => {
+        if (!byDay[e.dateKey]) byDay[e.dateKey] = { dateKey: e.dateKey, total: 0, count: 0, items: [] };
+        byDay[e.dateKey].total += e.amount;
+        byDay[e.dateKey].count++;
+        byDay[e.dateKey].items.push(e);
+      });
+      const days = Object.values(byDay).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      const selTotal = days.reduce((s, d) => s + d.total, 0);
+      const high = days.reduce((h, d) => (!h || d.total > h.total ? d : h), null);
+
+      document.getElementById("histTotal").textContent = fmt(selTotal);
+      document.getElementById("histAvg").textContent = fmt(days.length ? selTotal / days.length : 0);
+      document.getElementById("histDays").textContent = String(days.length);
+      document.getElementById("histHigh").textContent = high ? fmt(high.total) : "—";
+
+      const histList = document.getElementById("histList");
+      if (!days.length) {
+        histList.innerHTML = `<div class="empty">No records for this month yet.</div>`;
+      } else {
+        histList.innerHTML = "";
+        days.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "row-card";
+          row.innerHTML = `
+            <div class="row-main">
+              <div class="row-title">${dayLabel(d.dateKey)}</div>
+              <div class="row-meta">${d.count === 1 ? "1 payment" : d.count + " payments"} · ${d.dateKey}</div>
+            </div>
+            <div class="row-amt" style="color:var(--text);">${fmt(d.total)}</div>
+          `;
+          row.onclick = () => openDayModal(d);
+          histList.appendChild(row);
+        });
+      }
+
+      document.getElementById("setCurrency").value = state.currency;
+      document.getElementById("setBudget").value = state.budget;
+      document.getElementById("setPresets").value = state.presets.join(",");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // Tabs
+    function switchTab(name) {
+      ["Today", "History", "Settings"].forEach((t) => {
+        document.getElementById("tab" + t).style.display = t === name ? "block" : "none";
+      });
+      document.getElementById("fabAdd").style.display = name === "Today" ? "block" : "none";
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+    }
+    document.querySelectorAll(".nav-btn").forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+    document.getElementById("widgetHeader").onclick = () => switchTab("Today");
+
+    // Modal
+    let editing = null;
+    let chosenCat = "General";
+    function openModal(exp) {
+      editing = exp;
+      chosenCat = exp ? exp.category : "General";
+      document.getElementById("modalTitle").textContent = exp ? "Edit Payment" : "Quick Add Payment";
+      document.getElementById("mAmount").value = exp ? exp.amount : "";
+      document.getElementById("mNote").value = exp ? exp.note : "";
+      document.getElementById("mSave").textContent = exp ? "Update" : "Add";
+      document.getElementById("mCancel").textContent = exp ? "Delete" : "Cancel";
+      const chips = document.getElementById("mChips");
+      chips.innerHTML = "";
+      CATS.forEach((cat) => {
+        const c = document.createElement("button");
+        c.className = "chip" + (cat === chosenCat ? " selected" : "");
+        c.textContent = `${ICONS[cat]} ${cat}`;
+        c.onclick = () => {
+          chosenCat = cat;
+          chips.querySelectorAll(".chip").forEach((el) => el.classList.remove("selected"));
+          c.classList.add("selected");
+        };
+        chips.appendChild(c);
+      });
+      document.getElementById("modalBg").classList.add("open");
+      setTimeout(() => document.getElementById("mAmount").focus(), 40);
+    }
+    document.getElementById("fabAdd").onclick = () => openModal(null);
+    document.getElementById("mCancel").onclick = () => {
+      if (editing) {
+        state.expenses = state.expenses.filter((e) => e.id !== editing.id);
+        save();
+        render();
+        toast("Deleted");
+      }
+      document.getElementById("modalBg").classList.remove("open");
+    };
+    document.getElementById("mSave").onclick = () => {
+      const val = parseFloat(document.getElementById("mAmount").value);
+      if (!val || val <= 0) { toast("Enter a valid amount"); return; }
+      const note = document.getElementById("mNote").value.trim();
+      if (editing) {
+        editing.amount = val;
+        editing.note = note;
+        editing.category = chosenCat;
+        save();
+        render();
+        toast("Updated");
+      } else {
+        addExpense(val, note, chosenCat);
+      }
+      document.getElementById("modalBg").classList.remove("open");
+    };
+
+    function openDayModal(day) {
+      document.getElementById("dayModalTitle").textContent = `${dayLabel(day.dateKey)} — ${fmt(day.total)}`;
+      const box = document.getElementById("dayModalList");
+      box.innerHTML = "";
+      day.items.forEach((e) => {
+        const row = document.createElement("div");
+        row.className = "row-card";
+        row.innerHTML = `
+          <div class="row-icon">${ICONS[e.category] || "💸"}</div>
+          <div class="row-main">
+            <div class="row-title">${escapeHtml(e.note || e.category)}</div>
+            <div class="row-meta">${e.category} · ${e.time}</div>
+          </div>
+          <div class="row-amt">${fmt(e.amount)}</div>
+        `;
+        row.onclick = () => {
+          document.getElementById("dayModalBg").classList.remove("open");
+          openModal(e);
+        };
+        box.appendChild(row);
+      });
+      document.getElementById("dayModalBg").classList.add("open");
+    }
+    document.getElementById("dayModalClose").onclick = () => document.getElementById("dayModalBg").classList.remove("open");
+
+    // Month nav
+    function shiftMonth(delta) {
+      const [y, m] = state.selectedMonth.split("-").map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      state.selectedMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+      save();
+      render();
+    }
+    document.getElementById("btnPrevMonth").onclick = () => shiftMonth(-1);
+    document.getElementById("btnNextMonth").onclick = () => shiftMonth(1);
+
+    // Settings
+    document.getElementById("btnSaveSettings").onclick = () => {
+      const cur = document.getElementById("setCurrency").value.trim() || "₹";
+      const budget = Math.max(0, parseFloat(document.getElementById("setBudget").value) || 0);
+      const presets = document.getElementById("setPresets").value
+        .split(",")
+        .map((x) => parseInt(x.trim(), 10))
+        .filter((x) => x > 0);
+      if (presets.length !== 4) {
+        toast("Enter 4 comma-separated numbers");
+        return;
+      }
+      state.currency = cur;
+      state.budget = budget;
+      state.presets = presets;
+      save();
+      render();
+      toast("Settings saved & widget updated");
+    };
+
+    // Export / Summary
+    document.getElementById("btnExportCsv").onclick = () => {
+      const items = state.expenses.filter((e) => e.dateKey.startsWith(state.selectedMonth));
+      if (!items.length) { toast("No data to export"); return; }
+      const rows = ["Date,Time,Amount,Category,Note"].concat(
+        items.map((e) => `${e.dateKey},${e.time},${e.amount.toFixed(2)},${e.category},"${(e.note || "").replace(/"/g, '""')}"`)
+      );
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `DailyTap-${state.selectedMonth}.csv`;
+      a.click();
+      toast("CSV downloaded");
+    };
+    document.getElementById("btnCopySummary").onclick = async () => {
+      const items = state.expenses.filter((e) => e.dateKey.startsWith(state.selectedMonth));
+      const total = items.reduce((s, e) => s + e.amount, 0);
+      const txt = `DailyTap Summary — ${monthLabel(state.selectedMonth)}\nTotal Spent: ${fmt(total)}\nPayments: ${items.length}`;
+      try { await navigator.clipboard.writeText(txt); toast("Summary copied"); }
+      catch (_) { toast(txt); }
+    };
+
+    // Midnight simulation
+    document.getElementById("btnNextDay").onclick = () => {
+      const [y, m, d] = state.simDateKey.split("-").map(Number);
+      const next = new Date(y, m - 1, d + 1);
+      state.simDateKey = dateKeyOf(next);
+      state.selectedMonth = monthKeyOf(state.simDateKey);
+      save();
+      render();
+      toast(`Midnight! Today reset to ${state.currency}0`);
+    };
+    document.getElementById("btnResetDemo").onclick = () => {
+      state = defaultState();
+      save();
+      render();
+      toast("Demo data restored");
+    };
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+package com.dailytap.app.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.widget.RemoteViews
+import android.widget.Toast
+import com.dailytap.app.R
+import com.dailytap.app.data.ExpenseDbHelper
+import com.dailytap.app.data.Formatters
+import com.dailytap.app.data.Prefs
+import com.dailytap.app.receiver.MidnightScheduler
+import com.dailytap.app.ui.MainActivity
+import com.dailytap.app.ui.QuickAddActivity
+
+class DailyTapWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        MidnightScheduler.scheduleNextMidnight(context)
+        for (appWidgetId in appWidgetIds) {
+            updateWidget(context, appWidgetManager, appWidgetId)
+        }
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        MidnightScheduler.scheduleNextMidnight(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            ACTION_QUICK_ADD -> {
+                val amount = intent.getIntExtra(EXTRA_AMOUNT, 0)
+                if (amount > 0) {
+                    val paise = amount * 100L
+                    ExpenseDbHelper.getInstance(context).addExpense(
+                        amountPaise = paise,
+                        note = "Quick tap",
+                        category = "General"
+                    )
+                    val currency = Prefs.getCurrency(context)
+                    Toast.makeText(
+                        context,
+                        "Added ${Formatters.formatAmount(currency, paise)}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    updateAllWidgets(context)
+                    MidnightScheduler.scheduleNextMidnight(context)
+                }
+            }
+
+            ACTION_REFRESH_WIDGET -> {
+                updateAllWidgets(context)
+                MidnightScheduler.scheduleNextMidnight(context)
+            }
+        }
+    }
+
+    companion object {
+        const val ACTION_QUICK_ADD = "com.dailytap.app.ACTION_QUICK_ADD"
+        const val ACTION_REFRESH_WIDGET = "com.dailytap.app.ACTION_REFRESH_WIDGET"
+        const val EXTRA_AMOUNT = "extra_amount"
+
+        fun updateAllWidgets(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = ComponentName(context, DailyTapWidgetProvider::class.java)
+            val ids = manager.getAppWidgetIds(component)
+            if (ids.isNotEmpty()) {
+                for (id in ids) {
+                    updateWidget(context, manager, id)
+                }
+            }
+        }
+
+        private fun updateWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val db = ExpenseDbHelper.getInstance(context)
+            val todayKey = Formatters.todayDateKey()
+            val monthKey = Formatters.monthKeyFromDateKey(todayKey)
+            val currency = Prefs.getCurrency(context)
+            val presets = Prefs.getQuickPresets(context)
+
+            val todayTotal = db.getTotalForDate(todayKey)
+            val monthTotal = db.getTotalForMonth(monthKey)
+            val budget = Prefs.getDailyBudgetPaise(context)
+
+            val views = RemoteViews(context.packageName, R.layout.widget_dailytap)
+            views.setTextViewText(R.id.tvWidgetToday, Formatters.formatAmount(currency, todayTotal))
+            views.setTextViewText(
+                R.id.tvWidgetMonth,
+                "Month: ${Formatters.formatAmount(currency, monthTotal)}"
+            )
+
+            // Dynamic total tint based on optional daily budget
+            val totalColor = when {
+                budget > 0L && todayTotal > budget -> Color.parseColor("#FF6B6B")
+                budget > 0L && todayTotal >= (budget * 8) / 10 -> Color.parseColor("#FBBF24")
+                else -> Color.parseColor("#FFFFFF")
+            }
+            views.setTextColor(R.id.tvWidgetToday, totalColor)
+
+            // Tap header to open full DailyTap app
+            val openAppIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val openAppPi = PendingIntent.getActivity(
+                context,
+                100,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widgetHeader, openAppPi)
+
+            // Bind 4 quick-add buttons
+            val btnIds = listOf(R.id.btnQuick1, R.id.btnQuick2, R.id.btnQuick3, R.id.btnQuick4)
+            presets.forEachIndexed { index, amount ->
+                views.setTextViewText(btnIds[index], Formatters.formatCompactPreset(currency, amount))
+                val quickIntent = Intent(context, DailyTapWidgetProvider::class.java).apply {
+                    action = ACTION_QUICK_ADD
+                    putExtra(EXTRA_AMOUNT, amount)
+                }
+                val quickPi = PendingIntent.getBroadcast(
+                    context,
+                    200 + index,
+                    quickIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(btnIds[index], quickPi)
+            }
+
+            // Custom amount popup dialog
+            val customIntent = Intent(context, QuickAddActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            val customPi = PendingIntent.getActivity(
+                context,
+                300,
+                customIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.btnQuickCustom, customPi)
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+    }
+}
