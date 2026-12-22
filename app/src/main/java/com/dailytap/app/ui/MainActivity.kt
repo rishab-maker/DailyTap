@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -19,6 +20,9 @@ import com.dailytap.app.data.Expense
 import com.dailytap.app.data.ExpenseDbHelper
 import com.dailytap.app.data.Formatters
 import com.dailytap.app.data.Prefs
+import com.dailytap.app.data.UpdateCheckResult
+import com.dailytap.app.data.UpdateChecker
+import com.dailytap.app.data.UpdateInfo
 import com.dailytap.app.databinding.ActivityMainBinding
 import com.dailytap.app.databinding.ActivityQuickAddBinding
 import com.dailytap.app.receiver.MidnightScheduler
@@ -48,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         loadSettingsIntoInputs()
         refreshAll()
         MidnightScheduler.scheduleNextMidnight(this)
+        maybeAutoCheckForUpdates()
     }
 
     override fun onResume() {
@@ -115,6 +120,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnExportCsv.setOnClickListener { exportMonthCsv() }
         binding.btnShareSummary.setOnClickListener { shareMonthSummary() }
         binding.btnSaveSettings.setOnClickListener { saveSettings() }
+        binding.btnCheckUpdate.setOnClickListener { checkForUpdates(userTriggered = true) }
+        binding.btnShareApp.setOnClickListener { shareAppLink() }
     }
 
     private fun refreshAll() {
@@ -314,6 +321,7 @@ class MainActivity : AppCompatActivity() {
         val budget = Prefs.getDailyBudgetPaise(this)
         binding.etDailyBudget.setText(if (budget > 0L) (budget / 100L).toString() else "0")
         binding.etPresets.setText(Prefs.getQuickPresets(this).joinToString(","))
+        binding.tvAppVersion.text = "v${UpdateChecker.getCurrentVersionName(this)}"
     }
 
     private fun saveSettings() {
@@ -406,5 +414,76 @@ class MainActivity : AppCompatActivity() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(intent, "Export $selectedMonthKey CSV"))
+    }
+
+    private fun maybeAutoCheckForUpdates() {
+        val now = System.currentTimeMillis()
+        val lastCheck = Prefs.getLastUpdateCheckMs(this)
+        val oneDayMs = 24L * 60L * 60L * 1000L
+        if (now - lastCheck >= oneDayMs) {
+            checkForUpdates(userTriggered = false)
+        }
+    }
+
+    private fun checkForUpdates(userTriggered: Boolean) {
+        if (userTriggered) {
+            binding.btnCheckUpdate.isEnabled = false
+            binding.btnCheckUpdate.text = "Checking..."
+        }
+        UpdateChecker.checkForUpdates(this) { result ->
+            if (isFinishing || isDestroyed) return@checkForUpdates
+            if (userTriggered) {
+                binding.btnCheckUpdate.isEnabled = true
+                binding.btnCheckUpdate.text = "Check Updates"
+            }
+            when (result) {
+                is UpdateCheckResult.Available -> {
+                    Prefs.setLastUpdateCheckMs(this, System.currentTimeMillis())
+                    showUpdateAvailableDialog(result.info)
+                }
+
+                is UpdateCheckResult.UpToDate -> {
+                    Prefs.setLastUpdateCheckMs(this, System.currentTimeMillis())
+                    if (userTriggered) {
+                        Toast.makeText(
+                            this,
+                            "You're on the latest version (v${result.currentVersion})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+
+                is UpdateCheckResult.Error -> {
+                    if (userTriggered) {
+                        Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showUpdateAvailableDialog(info: UpdateInfo) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Update Available: v${info.latestVersion}")
+            .setMessage(info.notes)
+            .setNegativeButton("Later", null)
+            .setPositiveButton("Download") { _, _ ->
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.downloadUrl))
+                    startActivity(intent)
+                }.onFailure {
+                    Toast.makeText(this, "Could not open download link", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
+    private fun shareAppLink() {
+        val text = "Track daily expenses in one tap with DailyTap (home screen widget + live graph):\n${UpdateChecker.RELEASES_PAGE_URL}"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(intent, "Share DailyTap"))
     }
 }

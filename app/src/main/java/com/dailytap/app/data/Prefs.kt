@@ -7,6 +7,7 @@ object Prefs {
     private const val KEY_CURRENCY = "currency"
     private const val KEY_DAILY_BUDGET_PAISE = "daily_budget_paise"
     private const val KEY_PRESETS = "quick_presets"
+    private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
 
     const val DEFAULT_CURRENCY = "₹"
     const val DEFAULT_PRESETS_CSV = "10,20,50,100"
@@ -42,5 +43,12 @@ object Prefs {
         if (values.size != 4) return
         val csv = values.joinToString(",") { it.coerceIn(1, 100000).toString() }
         prefs(context).edit().putString(KEY_PRESETS, csv).apply()
+    }
+
+    fun getLastUpdateCheckMs(context: Context): Long =
+        prefs(context).getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
+
+    fun setLastUpdateCheckMs(context: Context, timestampMs: Long) {
+        prefs(context).edit().putLong(KEY_LAST_UPDATE_CHECK_MS, timestampMs).apply()
     }
 }
