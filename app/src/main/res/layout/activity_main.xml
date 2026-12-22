@@ -31,18 +31,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:letterSpacing="-0.02"
                     android:text="DailyTap"
                     android:textColor="@color/text_primary"
-                    android:textSize="24sp"
+                    android:textSize="25sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvSubtitleDate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Resets to ₹0 at midnight"
+                    android:letterSpacing="0.04"
+                    android:text="TUE, 22 DEC 2026"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -53,9 +56,10 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="Add Widget"
-                android:textColor="@color/accent_emerald"
+                android:textColor="@color/accent_ink"
                 android:textSize="12sp"
-                app:backgroundTint="@color/accent_emerald_dark"
+                android:textStyle="bold"
+                app:backgroundTint="@color/accent_white"
                 app:cornerRadius="999dp" />
         </LinearLayout>
 
@@ -102,6 +106,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
+                                android:letterSpacing="0.08"
                                 android:text="TODAY'S SPEND"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp"
@@ -116,9 +121,9 @@
                                 android:paddingTop="4dp"
                                 android:paddingEnd="10dp"
                                 android:paddingBottom="4dp"
-                                android:text="Month: ₹0"
-                                android:textColor="#6EE7B7"
-                                android:textSize="12sp"
+                                android:text="MONTH ₹0"
+                                android:textColor="@color/text_primary"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -129,18 +134,19 @@
                             android:layout_marginTop="8dp"
                             android:text="₹0"
                             android:textColor="@color/text_primary"
-                            android:textSize="42sp"
+                            android:textSize="44sp"
                             android:textStyle="bold" />
 
                         <ProgressBar
                             android:id="@+id/progressBudget"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="8dp"
+                            android:layout_height="6dp"
                             android:layout_marginTop="12dp"
                             android:max="100"
                             android:progress="0"
-                            android:progressTint="@color/accent_emerald"
+                            android:progressBackgroundTint="#222222"
+                            android:progressTint="@color/accent_white"
                             android:visibility="gone" />
 
                         <TextView
@@ -173,7 +179,9 @@
                                 android:textColor="@color/text_primary"
                                 android:textSize="12sp"
                                 app:backgroundTint="@color/surface_elevated"
-                                app:cornerRadius="12dp" />
+                                app:cornerRadius="12dp"
+                                app:strokeColor="@color/card_stroke"
+                                app:strokeWidth="1dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnAppQuick2"
@@ -189,7 +197,9 @@
                                 android:textColor="@color/text_primary"
                                 android:textSize="12sp"
                                 app:backgroundTint="@color/surface_elevated"
-                                app:cornerRadius="12dp" />
+                                app:cornerRadius="12dp"
+                                app:strokeColor="@color/card_stroke"
+                                app:strokeWidth="1dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnAppQuick3"
@@ -205,7 +215,9 @@
                                 android:textColor="@color/text_primary"
                                 android:textSize="12sp"
                                 app:backgroundTint="@color/surface_elevated"
-                                app:cornerRadius="12dp" />
+                                app:cornerRadius="12dp"
+                                app:strokeColor="@color/card_stroke"
+                                app:strokeWidth="1dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnAppQuick4"
@@ -220,8 +232,61 @@
                                 android:textColor="@color/text_primary"
                                 android:textSize="12sp"
                                 app:backgroundTint="@color/surface_elevated"
-                                app:cornerRadius="12dp" />
+                                app:cornerRadius="12dp"
+                                app:strokeColor="@color/card_stroke"
+                                app:strokeWidth="1dp" />
                         </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 7-Day Monochrome Graph Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:letterSpacing="0.08"
+                                android:text="LAST 7 DAYS"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvWeeklyAvg"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="AVG ₹0"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <com.dailytap.app.ui.SpendBarChartView
+                            android:id="@+id/chartTodayWeek"
+                            android:layout_width="match_parent"
+                            android:layout_height="148dp"
+                            android:layout_marginTop="8dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -230,9 +295,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="10dp"
-                    android:text="Today's Payments"
+                    android:letterSpacing="0.06"
+                    android:text="TODAY'S PAYMENTS"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -327,6 +393,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:letterSpacing="0.08"
                             android:text="MONTH TOTAL"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
@@ -338,8 +405,8 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:text="₹0"
-                            android:textColor="@color/accent_emerald"
-                            android:textSize="34sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="36sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -434,9 +501,12 @@
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:text="Export CSV"
+                                android:textColor="@color/text_primary"
                                 android:textSize="12sp"
                                 app:backgroundTint="@color/surface_elevated"
-                                app:cornerRadius="12dp" />
+                                app:cornerRadius="12dp"
+                                app:strokeColor="@color/card_stroke"
+                                app:strokeWidth="1dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnShareSummary"
@@ -447,11 +517,46 @@
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
                                 android:text="Share Summary"
-                                android:textColor="@color/accent_emerald"
+                                android:textColor="@color/accent_ink"
                                 android:textSize="12sp"
-                                app:backgroundTint="@color/accent_emerald_dark"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/accent_white"
                                 app:cornerRadius="12dp" />
                         </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Monthly Graph Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/surface_card"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.08"
+                            android:text="MONTHLY TREND"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <com.dailytap.app.ui.SpendBarChartView
+                            android:id="@+id/chartMonthTrend"
+                            android:layout_width="match_parent"
+                            android:layout_height="140dp"
+                            android:layout_marginTop="8dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -460,9 +565,10 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:layout_marginBottom="10dp"
-                    android:text="Daily Breakdown (tap a day to inspect)"
+                    android:letterSpacing="0.06"
+                    android:text="DAILY BREAKDOWN (TAP A DAY)"
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -582,9 +688,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="16dp"
-                            android:backgroundTint="@color/accent_emerald"
+                            android:backgroundTint="@color/accent_white"
                             android:text="Save Settings"
-                            android:textColor="#052E16"
+                            android:textColor="@color/accent_ink"
+                            android:textStyle="bold"
                             app:cornerRadius="14dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -609,7 +716,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="100% Offline &amp; Private"
-                            android:textColor="@color/accent_emerald"
+                            android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -636,8 +743,8 @@
         android:layout_marginBottom="92dp"
         android:contentDescription="Add payment"
         android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="@color/accent_emerald"
-        app:tint="#052E16" />
+        app:backgroundTint="@color/accent_white"
+        app:tint="@color/accent_ink" />
 
     <!-- Bottom Nav -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
@@ -646,7 +753,7 @@
         android:layout_height="72dp"
         android:layout_gravity="bottom"
         android:background="@color/surface_card"
-        app:itemIconTint="@color/accent_emerald"
+        app:itemIconTint="@color/text_primary"
         app:itemTextColor="@color/text_primary"
         app:menu="@menu/bottom_nav_menu" />
 

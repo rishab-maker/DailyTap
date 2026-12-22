@@ -95,23 +95,43 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
             val todayTotal = db.getTotalForDate(todayKey)
             val monthTotal = db.getTotalForMonth(monthKey)
             val budget = Prefs.getDailyBudgetPaise(context)
+            val weeklySeries = db.getLastNDaysSeries(7)
+            val activeCount = weeklySeries.count { it.second > 0L }
+            val weeklyAvg = if (activeCount > 0) {
+                weeklySeries.sumOf { it.second } / activeCount
+            } else {
+                0L
+            }
 
             val views = RemoteViews(context.packageName, R.layout.widget_dailytap)
+            views.setTextViewText(R.id.tvWidgetDate, Formatters.formatWidgetDate(todayKey))
             views.setTextViewText(R.id.tvWidgetToday, Formatters.formatAmount(currency, todayTotal))
             views.setTextViewText(
                 R.id.tvWidgetMonth,
-                "Month: ${Formatters.formatAmount(currency, monthTotal)}"
+                "MONTH ${Formatters.formatAmount(currency, monthTotal)}"
             )
 
-            // Dynamic total tint based on optional daily budget
-            val totalColor = when {
-                budget > 0L && todayTotal > budget -> Color.parseColor("#FF6B6B")
-                budget > 0L && todayTotal >= (budget * 8) / 10 -> Color.parseColor("#FBBF24")
-                else -> Color.parseColor("#FFFFFF")
+            // Subtle pure black-and-white status readout
+            val metaText = when {
+                budget > 0L && todayTotal > budget -> "OVER LIMIT"
+                budget > 0L && todayTotal >= (budget * 8) / 10 -> "NEAR LIMIT"
+                else -> "7D AVG ${Formatters.formatAmount(currency, weeklyAvg)}"
             }
-            views.setTextColor(R.id.tvWidgetToday, totalColor)
+            views.setTextViewText(R.id.tvWidgetMeta, metaText)
+            views.setTextColor(
+                R.id.tvWidgetMeta,
+                if (budget > 0L && todayTotal > budget) Color.WHITE else Color.parseColor("#8A8A8A")
+            )
 
-            // Tap header to open full DailyTap app
+            // Render crisp monochrome 7-day bar chart bitmap
+            val chartBitmap = WidgetChartRenderer.renderWeeklyBarChart(
+                series = weeklySeries,
+                todayKey = todayKey,
+                budgetPaise = budget
+            )
+            views.setImageViewBitmap(R.id.ivWidgetChart, chartBitmap)
+
+            // Tap header or chart to open full DailyTap app
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -122,6 +142,7 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widgetHeader, openAppPi)
+            views.setOnClickPendingIntent(R.id.ivWidgetChart, openAppPi)
 
             // Bind 4 quick-add buttons
             val btnIds = listOf(R.id.btnQuick1, R.id.btnQuick2, R.id.btnQuick3, R.id.btnQuick4)

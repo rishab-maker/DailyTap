@@ -1,21 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.DailyTap" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/accent_emerald</item>
-        <item name="colorOnPrimary">#052E16</item>
-        <item name="colorSecondary">@color/accent_emerald</item>
+        <item name="colorPrimary">@color/accent_white</item>
+        <item name="colorOnPrimary">@color/accent_ink</item>
+        <item name="colorSecondary">@color/accent_white</item>
+        <item name="colorOnSecondary">@color/accent_ink</item>
+        <item name="colorSecondaryContainer">@color/surface_elevated</item>
+        <item name="colorOnSecondaryContainer">@color/text_primary</item>
         <item name="android:windowBackground">@color/bg_app</item>
         <item name="colorSurface">@color/surface_card</item>
+        <item name="colorOnSurface">@color/text_primary</item>
         <item name="android:statusBarColor">@color/bg_app</item>
         <item name="android:navigationBarColor">@color/bg_app</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
     </style>
 
     <style name="Theme.DailyTap.Dialog" parent="Theme.Material3.Dark.Dialog">
-        <item name="colorPrimary">@color/accent_emerald</item>
+        <item name="colorPrimary">@color/accent_white</item>
+        <item name="colorOnPrimary">@color/accent_ink</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="android:backgroundDimAmount">0.72</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowIsFloating">true</item>
     </style>

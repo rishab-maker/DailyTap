@@ -174,6 +174,38 @@ class ExpenseDbHelper(context: Context) :
         )
     }
 
+    fun getTotalsMapForDates(dateKeys: List<String>): Map<String, Long> {
+        if (dateKeys.isEmpty()) return emptyMap()
+        val placeholders = dateKeys.joinToString(",") { "?" }
+        val map = mutableMapOf<String, Long>()
+        readableDatabase.rawQuery(
+            """
+            SELECT $COL_DATE_KEY, COALESCE(SUM($COL_AMOUNT_PAISE), 0)
+            FROM $TABLE_EXPENSES
+            WHERE $COL_DATE_KEY IN ($placeholders)
+            GROUP BY $COL_DATE_KEY
+            """.trimIndent(),
+            dateKeys.toTypedArray()
+        ).use { c ->
+            while (c.moveToNext()) {
+                map[c.getString(0)] = c.getLong(1)
+            }
+        }
+        return map
+    }
+
+    fun getLastNDaysSeries(days: Int = 7): List<Pair<String, Long>> {
+        val keys = Formatters.lastNDaysKeys(days)
+        val totals = getTotalsMapForDates(keys)
+        return keys.map { key -> key to (totals[key] ?: 0L) }
+    }
+
+    fun getMonthChartSeries(monthKey: String): List<Pair<String, Long>> {
+        val keys = Formatters.allDayKeysInMonth(monthKey)
+        val totals = getTotalsMapForDates(keys)
+        return keys.map { key -> key to (totals[key] ?: 0L) }
+    }
+
     companion object {
         private const val DB_NAME = "dailytap.db"
         private const val DB_VERSION = 1

@@ -4,12 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Emerald coin card -->
+    <!-- Minimalist monochrome 3-bar graph -->
     <path
-        android:fillColor="#34D399"
-        android:pathData="M34,30h40c6.6,0 12,5.4 12,12v24c0,6.6 -5.4,12 -12,12H34c-6.6,0 -12,-5.4 -12,-12V42c0,-6.6 5.4,-12 12,-12z" />
-    <!-- Plus mark -->
+        android:fillColor="#666666"
+        android:pathData="M31,56h10c2.2,0 4,1.8 4,4v14c0,2.2 -1.8,4 -4,4H31c-2.2,0 -4,-1.8 -4,-4V60c0,-2.2 1.8,-4 4,-4z" />
     <path
-        android:fillColor="#052E16"
-        android:pathData="M50,41h8v9h9v8h-9v9h-8v-9h-9v-8h9z" />
+        android:fillColor="#A3A3A3"
+        android:pathData="M49,44h10c2.2,0 4,1.8 4,4v26c0,2.2 -1.8,4 -4,4H49c-2.2,0 -4,-1.8 -4,-4V48c0,-2.2 1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,30h10c2.2,0 4,1.8 4,4v40c0,2.2 -1.8,4 -4,4H67c-2.2,0 -4,-1.8 -4,-4V34c0,-2.2 1.8,-4 4,-4z" />
 </vector>

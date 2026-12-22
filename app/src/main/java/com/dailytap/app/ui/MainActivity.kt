@@ -132,9 +132,24 @@ class MainActivity : AppCompatActivity() {
         val budget = Prefs.getDailyBudgetPaise(this)
         val items = db.getExpensesForDate(todayKey)
 
-        binding.tvSubtitleDate.text = "${Formatters.formatDayLabel(todayKey)} · resets to ${currency}0 at midnight"
+        binding.tvSubtitleDate.text = Formatters.formatWidgetDate(todayKey)
         binding.tvTodayTotal.text = Formatters.formatAmount(currency, todayTotal)
-        binding.tvMonthBadge.text = "Month: ${Formatters.formatAmount(currency, monthTotal)}"
+        binding.tvMonthBadge.text = "MONTH ${Formatters.formatAmount(currency, monthTotal)}"
+
+        val weeklySeries = db.getLastNDaysSeries(7)
+        val activeWeekDays = weeklySeries.count { it.second > 0L }
+        val weeklyAvg = if (activeWeekDays > 0) {
+            weeklySeries.sumOf { it.second } / activeWeekDays
+        } else {
+            0L
+        }
+        binding.tvWeeklyAvg.text = "AVG ${Formatters.formatAmount(currency, weeklyAvg)}"
+        binding.chartTodayWeek.setData(
+            data = weeklySeries,
+            highlightDateKey = todayKey,
+            dailyBudgetPaise = budget,
+            isMonthlyCompact = false
+        )
 
         if (budget > 0L) {
             val pct = ((todayTotal * 100L) / budget).toInt().coerceIn(0, 100)
@@ -142,9 +157,9 @@ class MainActivity : AppCompatActivity() {
             binding.tvBudgetHint.visibility = View.VISIBLE
             binding.progressBudget.progress = pct
             val colorRes = when {
-                todayTotal > budget -> R.color.accent_red
-                todayTotal >= (budget * 8) / 10 -> R.color.accent_amber
-                else -> R.color.accent_emerald
+                todayTotal > budget -> R.color.accent_white
+                todayTotal >= (budget * 8) / 10 -> R.color.accent_warn
+                else -> R.color.accent_white
             }
             binding.progressBudget.progressTintList =
                 ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
@@ -152,7 +167,7 @@ class MainActivity : AppCompatActivity() {
             binding.tvBudgetHint.text = if (remaining >= 0L) {
                 "${Formatters.formatAmount(currency, remaining)} left of ${Formatters.formatAmount(currency, budget)} daily budget"
             } else {
-                "Over budget by ${Formatters.formatAmount(currency, -remaining)}"
+                "OVER LIMIT by ${Formatters.formatAmount(currency, -remaining)}"
             }
         } else {
             binding.progressBudget.visibility = View.GONE
@@ -198,6 +213,14 @@ class MainActivity : AppCompatActivity() {
         binding.tvHistoryHigh.text = summary.highestDay?.let {
             Formatters.formatAmount(currency, it.totalPaise)
         } ?: "—"
+
+        val monthSeries = db.getMonthChartSeries(selectedMonthKey)
+        binding.chartMonthTrend.setData(
+            data = monthSeries,
+            highlightDateKey = Formatters.todayDateKey(),
+            dailyBudgetPaise = Prefs.getDailyBudgetPaise(this),
+            isMonthlyCompact = true
+        )
 
         historyAdapter.submitList(days)
         binding.tvEmptyHistory.visibility = if (days.isEmpty()) View.VISIBLE else View.GONE

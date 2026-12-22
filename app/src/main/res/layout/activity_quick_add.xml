@@ -110,9 +110,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:backgroundTint="@color/accent_emerald"
+                android:backgroundTint="@color/accent_white"
                 android:text="Add"
-                android:textColor="#052E16"
+                android:textColor="@color/accent_ink"
                 app:cornerRadius="12dp" />
         </LinearLayout>
 
