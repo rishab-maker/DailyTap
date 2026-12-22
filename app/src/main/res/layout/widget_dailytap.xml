@@ -6,10 +6,7 @@
     android:background="@drawable/bg_widget"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:paddingLeft="12dp"
-    android:paddingTop="10dp"
-    android:paddingRight="12dp"
-    android:paddingBottom="10dp">
+    android:padding="12dp">
 
     <!-- Header: Date + Today Total + Month Pill -->
     <LinearLayout
@@ -22,7 +19,6 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -30,10 +26,7 @@
                 android:id="@+id/tvWidgetDate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:singleLine="true"
                 android:text="TUE, 22 DEC 2026"
                 android:textColor="#A3A3A3"
                 android:textSize="10sp"
@@ -43,11 +36,7 @@
                 android:id="@+id/tvWidgetToday"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:singleLine="true"
                 android:text="₹0"
                 android:textColor="#FFFFFF"
                 android:textSize="26sp"
@@ -65,14 +54,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_widget_pill"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:paddingLeft="9dp"
                 android:paddingTop="4dp"
                 android:paddingRight="9dp"
                 android:paddingBottom="4dp"
-                android:singleLine="true"
                 android:text="MONTH ₹0"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp"
@@ -82,11 +68,8 @@
                 android:id="@+id/tvWidgetMeta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
+                android:layout_marginTop="3dp"
                 android:maxLines="1"
-                android:singleLine="true"
                 android:text="7D AVG ₹0"
                 android:textColor="#8A8A8A"
                 android:textSize="9sp"
@@ -94,17 +77,47 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Fixed-height 7-Day Monochrome Graph (never clips or pushes buttons out) -->
-    <ImageView
-        android:id="@+id/ivWidgetChart"
+    <!-- Pure XML 7-Day Monochrome Bar Graph (Zero Bitmap, 100% crash-proof) -->
+    <LinearLayout
+        android:id="@+id/widgetChartRow"
         android:layout_width="match_parent"
-        android:layout_height="58dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
-        android:contentDescription="7-day spending chart"
-        android:scaleType="fitXY" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal">
 
-    <!-- Quick Add Buttons -->
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar1" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 1" />
+            <TextView android:id="@+id/tvBar1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="W" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar2" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 2" />
+            <TextView android:id="@+id/tvBar2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="T" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar3" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 3" />
+            <TextView android:id="@+id/tvBar3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="F" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar4" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 4" />
+            <TextView android:id="@+id/tvBar4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="S" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar5" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 5" />
+            <TextView android:id="@+id/tvBar5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="S" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar6" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_track" android:contentDescription="Day 6" />
+            <TextView android:id="@+id/tvBar6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="M" android:textColor="#737373" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+            <ImageView android:id="@+id/ivBar7" android:layout_width="14dp" android:layout_height="44dp" android:src="@drawable/widget_bar_today_0" android:contentDescription="Today" />
+            <TextView android:id="@+id/tvBar7" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="T" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Quick Add Buttons (exact v1.0 proven RemoteViews pattern) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -114,16 +127,12 @@
         <TextView
             android:id="@+id/btnQuick1"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_widget_btn"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:includeFontPadding="false"
             android:maxLines="1"
-            android:singleLine="true"
             android:text="+₹10"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
@@ -132,16 +141,12 @@
         <TextView
             android:id="@+id/btnQuick2"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_widget_btn"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:includeFontPadding="false"
             android:maxLines="1"
-            android:singleLine="true"
             android:text="+₹20"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
@@ -150,16 +155,12 @@
         <TextView
             android:id="@+id/btnQuick3"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_widget_btn"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:includeFontPadding="false"
             android:maxLines="1"
-            android:singleLine="true"
             android:text="+₹50"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
@@ -168,16 +169,12 @@
         <TextView
             android:id="@+id/btnQuick4"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_widget_btn"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:includeFontPadding="false"
             android:maxLines="1"
-            android:singleLine="true"
             android:text="+₹100"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
@@ -186,14 +183,10 @@
         <TextView
             android:id="@+id/btnQuickCustom"
             android:layout_width="40dp"
-            android:layout_height="36dp"
+            android:layout_height="38dp"
             android:background="@drawable/bg_widget_btn_primary"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center"
-            android:includeFontPadding="false"
             android:maxLines="1"
-            android:singleLine="true"
             android:text="+"
             android:textColor="#000000"
             android:textSize="20sp"
