@@ -6,7 +6,10 @@
     android:background="@drawable/bg_widget"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingLeft="12dp"
+    android:paddingTop="8dp"
+    android:paddingRight="12dp"
+    android:paddingBottom="8dp">
 
     <!-- Header: Date + Today Total + Month Pill -->
     <LinearLayout
@@ -44,6 +47,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widgetRightMeta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="end"
@@ -83,7 +87,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="4dp"
         android:gravity="center_horizontal"
         android:orientation="horizontal">
 
@@ -119,8 +123,10 @@
 
     <!-- Quick Add Buttons (exact v1.0 proven RemoteViews pattern) -->
     <LinearLayout
+        android:id="@+id/widgetButtonsRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 

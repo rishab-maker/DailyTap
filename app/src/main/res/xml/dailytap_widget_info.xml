@@ -3,9 +3,11 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_dailytap"
     android:minWidth="250dp"
-    android:minHeight="160dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="56dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
-    android:targetCellHeight="3"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

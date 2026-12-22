@@ -192,7 +192,13 @@
     <div class="grid">
       <div class="side-col">
         <div>
-          <div class="section-tag">Android Home Screen Widget (Live Preview)</div>
+          <div class="section-tag">Android Home Screen Widget (Resizable Preview)</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="pill-btn primary" style="padding:5px 10px; font-size:11px;" onclick="setWidgetSize('4x3', this)">4×3 Full</button>
+            <button class="pill-btn" style="padding:5px 10px; font-size:11px;" onclick="setWidgetSize('4x2', this)">4×2 Medium</button>
+            <button class="pill-btn" style="padding:5px 10px; font-size:11px;" onclick="setWidgetSize('4x1', this)">4×1 Slim</button>
+            <button class="pill-btn" style="padding:5px 10px; font-size:11px;" onclick="setWidgetSize('2x2', this)">2×2 Mini</button>
+          </div>
           <div class="wallpaper">
             <div class="widget">
               <div class="widget-header" id="widgetHeader">
@@ -633,6 +639,36 @@
       save(); render(); toast(`Midnight! Reset to ${state.currency}0`);
     };
     document.getElementById("btnResetDemo").onclick = () => { state = defaultState(); save(); render(); toast("Demo reset"); };
+
+    function setWidgetSize(size, btn) {
+      btn.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("primary"));
+      btn.classList.add("primary");
+      const widget = document.querySelector(".widget");
+      const chart = document.getElementById("widgetChart");
+      const dateEl = document.getElementById("wDate");
+      const rightEl = document.querySelector(".widget-right");
+      const metaEl = document.getElementById("wMeta");
+      const btns = document.querySelectorAll("#wBtns .w-btn");
+      const wBtnsRow = document.getElementById("wBtns");
+
+      widget.style.maxWidth = size === "2x2" ? "185px" : "100%";
+      widget.style.margin = size === "2x2" ? "0 auto" : "0";
+      chart.style.display = size === "4x3" ? "block" : "none";
+      dateEl.style.display = size === "4x1" ? "none" : "block";
+      rightEl.style.display = (size === "4x1" || size === "2x2") ? "none" : "block";
+      metaEl.style.display = size === "4x3" ? "block" : "none";
+
+      const visibleQuick = size === "2x2" ? 1 : 4;
+      btns.forEach((b, idx) => {
+        if (b.classList.contains("add")) {
+          b.style.display = "block";
+        } else {
+          b.style.display = idx < visibleQuick ? "block" : "none";
+        }
+      });
+      wBtnsRow.style.gridTemplateColumns = `repeat(${visibleQuick}, 1fr) 42px`;
+    }
+
     render();
   </script>
 </body>

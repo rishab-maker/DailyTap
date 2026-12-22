@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
 import com.dailytap.app.R
@@ -35,6 +37,16 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         runCatching { MidnightScheduler.scheduleNextMidnight(context) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateWidget(context, appWidgetManager, appWidgetId, newOptions)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -122,10 +134,39 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
         private fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            overrideOptions: Bundle? = null
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_dailytap)
             try {
+                // Responsive sizing: adapt widget sections cleanly to whatever space the user picks.
+                val opts = overrideOptions ?: runCatching {
+                    appWidgetManager.getAppWidgetOptions(appWidgetId)
+                }.getOrNull()
+                val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+                val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) ?: 160
+
+                val showChart = minH >= 150 && minW >= 210
+                val showDate = minH >= 85
+                val showRightMeta = minW >= 185 && minH >= 85
+                val showMetaSub = minH >= 105 && minW >= 210
+                val visibleQuickCount = when {
+                    minW >= 230 -> 4
+                    minW >= 185 -> 3
+                    minW >= 145 -> 2
+                    else -> 1
+                }
+
+                views.setViewVisibility(R.id.widgetChartRow, if (showChart) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.tvWidgetDate, if (showDate) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.widgetRightMeta, if (showRightMeta) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.tvWidgetMeta, if (showMetaSub) View.VISIBLE else View.GONE)
+
+                val quickBtnIds = listOf(R.id.btnQuick1, R.id.btnQuick2, R.id.btnQuick3, R.id.btnQuick4)
+                quickBtnIds.forEachIndexed { idx, id ->
+                    views.setViewVisibility(id, if (idx < visibleQuickCount) View.VISIBLE else View.GONE)
+                }
+
                 val db = ExpenseDbHelper.getInstance(context)
                 val todayKey = Formatters.todayDateKey()
                 val monthKey = Formatters.monthKeyFromDateKey(todayKey)
