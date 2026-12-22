@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
 import android.widget.RemoteViews
 import android.widget.Toast
 import com.dailytap.app.R
@@ -30,6 +32,16 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateWidget(context, appWidgetManager, appWidgetId)
+    }
+
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         MidnightScheduler.scheduleNextMidnight(context)
@@ -40,6 +52,9 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
         when (intent.action) {
             ACTION_QUICK_ADD -> {
                 val amount = intent.getIntExtra(EXTRA_AMOUNT, 0)
+                    .takeIf { it > 0 }
+                    ?: intent.data?.lastPathSegment?.toIntOrNull()
+                    ?: 0
                 if (amount > 0) {
                     val paise = amount * 100L
                     ExpenseDbHelper.getInstance(context).addExpense(
@@ -111,7 +126,6 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                 "MONTH ${Formatters.formatAmount(currency, monthTotal)}"
             )
 
-            // Subtle pure black-and-white status readout
             val metaText = when {
                 budget > 0L && todayTotal > budget -> "OVER LIMIT"
                 budget > 0L && todayTotal >= (budget * 8) / 10 -> "NEAR LIMIT"
@@ -123,51 +137,52 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                 if (budget > 0L && todayTotal > budget) Color.WHITE else Color.parseColor("#8A8A8A")
             )
 
-            // Render crisp monochrome 7-day bar chart bitmap
-            val chartBitmap = WidgetChartRenderer.renderWeeklyBarChart(
-                series = weeklySeries,
-                todayKey = todayKey,
-                budgetPaise = budget
-            )
-            views.setImageViewBitmap(R.id.ivWidgetChart, chartBitmap)
+            // Attach compact RGB_565 bitmap safely so IPC errors never break button PendingIntents.
+            runCatching {
+                val chartBitmap = WidgetChartRenderer.renderWeeklyBarChart(
+                    series = weeklySeries,
+                    todayKey = todayKey,
+                    budgetPaise = budget
+                )
+                views.setImageViewBitmap(R.id.ivWidgetChart, chartBitmap)
+            }
 
-            // Tap header or chart to open full DailyTap app
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             val openAppPi = PendingIntent.getActivity(
                 context,
-                100,
+                100 + appWidgetId,
                 openAppIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widgetHeader, openAppPi)
             views.setOnClickPendingIntent(R.id.ivWidgetChart, openAppPi)
 
-            // Bind 4 quick-add buttons
+            // Unique data URI + unique requestCode per button so Android never merges taps.
             val btnIds = listOf(R.id.btnQuick1, R.id.btnQuick2, R.id.btnQuick3, R.id.btnQuick4)
             presets.forEachIndexed { index, amount ->
                 views.setTextViewText(btnIds[index], Formatters.formatCompactPreset(currency, amount))
                 val quickIntent = Intent(context, DailyTapWidgetProvider::class.java).apply {
                     action = ACTION_QUICK_ADD
+                    data = Uri.parse("dailytap://quick/$amount")
                     putExtra(EXTRA_AMOUNT, amount)
                 }
                 val quickPi = PendingIntent.getBroadcast(
                     context,
-                    200 + index,
+                    2000 + index * 100 + appWidgetId,
                     quickIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 views.setOnClickPendingIntent(btnIds[index], quickPi)
             }
 
-            // Custom amount popup dialog
             val customIntent = Intent(context, QuickAddActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
             val customPi = PendingIntent.getActivity(
                 context,
-                300,
+                300 + appWidgetId,
                 customIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
