@@ -202,13 +202,13 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
 
                 presets.forEachIndexed { index, amount ->
                     views.setTextViewText(quickBtnIds[index], Formatters.formatCompactPreset(currency, amount))
-                    val quickIntent = Intent(context, DailyTapWidgetProvider::class.java).apply {
-                        action = ACTION_QUICK_ADD
-                        putExtra(EXTRA_AMOUNT, amount)
+                    val quickIntent = Intent(context, QuickAddActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        putExtra(QuickAddActivity.EXTRA_PREFILL_AMOUNT, amount)
                     }
-                    val quickPi = PendingIntent.getBroadcast(
+                    val quickPi = PendingIntent.getActivity(
                         context,
-                        200 + index,
+                        310 + index,
                         quickIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )

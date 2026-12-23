@@ -193,14 +193,7 @@ class MainActivity : AppCompatActivity() {
         presets.forEachIndexed { i, amount ->
             buttons[i].text = Formatters.formatCompactPreset(currency, amount)
             buttons[i].setOnClickListener {
-                val paise = amount * 100L
-                db.addExpense(amountPaise = paise, note = "Quick tap", category = "General")
-                Toast.makeText(
-                    this,
-                    "Added ${Formatters.formatAmount(currency, paise)}",
-                    Toast.LENGTH_SHORT
-                ).show()
-                refreshAll()
+                showExpenseDialog(existing = null, prefillAmount = amount)
             }
         }
 
@@ -235,13 +228,15 @@ class MainActivity : AppCompatActivity() {
         binding.rvHistoryDays.visibility = if (days.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    private fun showExpenseDialog(existing: Expense?) {
+    private fun showExpenseDialog(existing: Expense?, prefillAmount: Int? = null) {
         val currency = Prefs.getCurrency(this)
         val dialogBinding = ActivityQuickAddBinding.inflate(LayoutInflater.from(this))
         dialogBinding.tilAmount.prefixText = "$currency "
 
         var selectedCategory = existing?.category ?: "General"
         if (existing != null) {
+            dialogBinding.tvDialogTitle.text = "Edit Payment"
+            dialogBinding.tvDialogSubtitle.text = "Update amount, category, or note."
             val whole = existing.amountPaise % 100L == 0L
             dialogBinding.etAmount.setText(
                 if (whole) (existing.amountPaise / 100L).toString()
@@ -249,6 +244,10 @@ class MainActivity : AppCompatActivity() {
             )
             dialogBinding.etNote.setText(existing.note)
             dialogBinding.btnSave.text = "Update"
+        } else if (prefillAmount != null && prefillAmount > 0) {
+            dialogBinding.etAmount.setText(prefillAmount.toString())
+            dialogBinding.etAmount.setSelection(dialogBinding.etAmount.text?.length ?: 0)
+            dialogBinding.tvDialogSubtitle.text = "Adding $currency$prefillAmount — pick a category or saved note."
         }
 
         Formatters.CATEGORIES.forEach { cat ->
@@ -262,6 +261,34 @@ class MainActivity : AppCompatActivity() {
             }
             dialogBinding.chipGroupCategory.addView(chip)
         }
+
+        fun bindRecentChips() {
+            val recents = Prefs.getRecentNotes(this)
+            dialogBinding.chipGroupRecent.removeAllViews()
+            if (recents.isEmpty()) {
+                dialogBinding.recentNotesContainer.visibility = View.GONE
+                return
+            }
+            dialogBinding.recentNotesContainer.visibility = View.VISIBLE
+            recents.forEach { savedNote ->
+                val chip = Chip(this).apply {
+                    text = savedNote
+                    isCheckable = false
+                    setOnClickListener {
+                        dialogBinding.etNote.setText(savedNote)
+                        dialogBinding.etNote.setSelection(savedNote.length)
+                    }
+                    setOnLongClickListener {
+                        Prefs.removeRecentNote(this@MainActivity, savedNote)
+                        bindRecentChips()
+                        Toast.makeText(this@MainActivity, "Removed \"$savedNote\"", Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                }
+                dialogBinding.chipGroupRecent.addView(chip)
+            }
+        }
+        bindRecentChips()
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setView(dialogBinding.root)
@@ -286,6 +313,9 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             val note = dialogBinding.etNote.text?.toString().orEmpty().trim()
+            if (note.isNotEmpty()) {
+                Prefs.addRecentNote(this, note)
+            }
             if (existing == null) {
                 db.addExpense(amountPaise = paise, note = note, category = selectedCategory)
             } else {

@@ -10,7 +10,7 @@ import kotlin.math.roundToLong
 
 object Formatters {
 
-    val CATEGORIES = listOf("General", "Food", "Travel", "Shop", "Bills")
+    val CATEGORIES = listOf("General", "Food", "Travel", "Entertainment", "Shop", "Bills")
 
     fun todayDateKey(): String = dateKeyFormat().format(Date())
 
@@ -119,6 +119,7 @@ object Formatters {
     fun categoryIcon(category: String): String = when (category) {
         "Food" -> "🍜"
         "Travel" -> "🚌"
+        "Entertainment" -> "🎬"
         "Shop" -> "🛍"
         "Bills" -> "⚡"
         else -> "💸"

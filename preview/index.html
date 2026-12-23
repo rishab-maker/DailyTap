@@ -322,10 +322,12 @@
 
   <div class="modal-bg" id="modalBg">
     <div class="modal">
-      <h3 style="margin:0;" id="modalTitle">Quick Add Payment</h3>
+      <h3 style="margin:0;" id="modalTitle">What payment did you do?</h3>
+      <div class="app-sub" id="modalSub" style="margin-top:3px;">Pick an option or type a note — saved for next time.</div>
       <div class="field"><label>Amount</label><input id="mAmount" type="number" step="0.01" placeholder="e.g. 45" /></div>
-      <div class="field"><label>Note (optional)</label><input id="mNote" maxlength="40" placeholder="e.g. Chai, Auto" /></div>
-      <div class="chips" id="mChips"></div>
+      <div class="field" style="margin-top:10px;"><label>CATEGORY</label><div class="chips" id="mChips" style="margin-top:4px;"></div></div>
+      <div class="field" id="mRecentWrap" style="margin-top:10px; display:none;"><label>SAVED RECENT (TAP TO FILL)</label><div class="chips" id="mRecentChips" style="margin-top:4px;"></div></div>
+      <div class="field"><label>Note (auto-saved)</label><input id="mNote" maxlength="40" placeholder="e.g. Chai, Bus, Movie" /></div>
       <div class="modal-actions">
         <button class="pill-btn" id="mCancel">Cancel</button>
         <button class="pill-btn primary" id="mSave">Add</button>
@@ -345,8 +347,8 @@
 
   <script>
     const STORE_KEY = "dailytap_preview_v11";
-    const CATS = ["General", "Food", "Travel", "Shop", "Bills"];
-    const ICONS = { General: "●", Food: "◆", Travel: "▲", Shop: "■", Bills: "⚡" };
+    const CATS = ["General", "Food", "Travel", "Entertainment", "Shop", "Bills"];
+    const ICONS = { General: "●", Food: "◆", Travel: "▲", Entertainment: "★", Shop: "■", Bills: "⚡" };
     const pad = (n) => String(n).padStart(2, "0");
     const parseKey = (dk) => { const [y, m, d] = dk.split("-").map(Number); return new Date(y, m - 1, d); };
     const dateKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -359,6 +361,7 @@
       const d = (offset) => { const x = new Date(t); x.setDate(t.getDate() - offset); return dateKeyOf(x); };
       return {
         currency: "₹", budget: 300, presets: [10, 50, 100, 1000],
+        recentNotes: ["Chai", "Auto", "Movie"],
         simDateKey: d(0), selectedMonth: monthKeyOf(d(0)), nextId: 8,
         expenses: [
           { id: 1, amount: 20, note: "Chai & biscuit", category: "Food", dateKey: d(0), time: "9:15 AM" },
@@ -524,7 +527,7 @@
       const wBtns = document.getElementById("wBtns"); wBtns.innerHTML = "";
       state.presets.forEach((p) => {
         const b = document.createElement("button"); b.className = "w-btn"; b.textContent = `+${state.currency}${p}`;
-        b.onclick = () => addExpense(p); wBtns.appendChild(b);
+        b.onclick = () => openModal(null, p); wBtns.appendChild(b);
       });
       const add = document.createElement("button"); add.className = "w-btn add"; add.textContent = "+";
       add.onclick = () => openModal(null); wBtns.appendChild(add);
@@ -543,7 +546,7 @@
       const aq = document.getElementById("appQuickRow"); aq.innerHTML = "";
       state.presets.forEach((p) => {
         const b = document.createElement("button"); b.className = "q-btn"; b.textContent = `+${state.currency}${p}`;
-        b.onclick = () => addExpense(p); aq.appendChild(b);
+        b.onclick = () => openModal(null, p); aq.appendChild(b);
       });
 
       const listEl = document.getElementById("todayList");
@@ -599,10 +602,11 @@
     document.getElementById("widgetHeader").onclick = () => switchTab("Today");
 
     let editing = null, chosenCat = "General";
-    function openModal(exp) {
+    function openModal(exp, prefillAmt = null) {
       editing = exp; chosenCat = exp ? exp.category : "General";
-      document.getElementById("modalTitle").textContent = exp ? "Edit Payment" : "Quick Add Payment";
-      document.getElementById("mAmount").value = exp ? exp.amount : "";
+      document.getElementById("modalTitle").textContent = exp ? "Edit Payment" : "What payment did you do?";
+      document.getElementById("modalSub").textContent = prefillAmt ? `Adding ${state.currency}${prefillAmt} — pick a category or saved note.` : "Pick an option or type a note — saved for next time.";
+      document.getElementById("mAmount").value = exp ? exp.amount : (prefillAmt || "");
       document.getElementById("mNote").value = exp ? exp.note : "";
       document.getElementById("mSave").textContent = exp ? "Update" : "Add";
       document.getElementById("mCancel").textContent = exp ? "Delete" : "Cancel";
@@ -613,6 +617,18 @@
         c.onclick = () => { chosenCat = cat; chips.querySelectorAll(".chip").forEach((x) => x.classList.remove("selected")); c.classList.add("selected"); };
         chips.appendChild(c);
       });
+      const recents = state.recentNotes || [];
+      const rWrap = document.getElementById("mRecentWrap");
+      const rChips = document.getElementById("mRecentChips");
+      rChips.innerHTML = "";
+      if (recents.length) {
+        rWrap.style.display = "block";
+        recents.forEach((rn) => {
+          const b = document.createElement("button"); b.className = "chip"; b.textContent = rn;
+          b.onclick = () => { document.getElementById("mNote").value = rn; };
+          rChips.appendChild(b);
+        });
+      } else { rWrap.style.display = "none"; }
       document.getElementById("modalBg").classList.add("open");
     }
     document.getElementById("fabAdd").onclick = () => openModal(null);
@@ -624,6 +640,9 @@
       const val = parseFloat(document.getElementById("mAmount").value);
       if (!val || val <= 0) { toast("Enter a valid amount"); return; }
       const note = document.getElementById("mNote").value.trim();
+      if (note) {
+        state.recentNotes = [note, ...(state.recentNotes || []).filter((x) => x.toLowerCase() !== note.toLowerCase())].slice(0, 12);
+      }
       if (editing) { editing.amount = val; editing.note = note; editing.category = chosenCat; save(); render(); toast("Updated"); }
       else addExpense(val, note, chosenCat);
       document.getElementById("modalBg").classList.remove("open");
