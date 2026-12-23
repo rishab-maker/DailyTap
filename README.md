@@ -31,3 +31,7 @@ The workflow automatically detects those secrets and switches to signed release 
 
 ## Preview on PC
 Open `preview/index.html` in Chrome or Edge to preview the Black & White UI, live date, and graphs.
+
+## Credits
+- **Developer:** Rishab
+- **Team:** [elavanX (`@_elavanx_`)](https://www.instagram.com/_elavanx_/)

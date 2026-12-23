@@ -75,8 +75,9 @@ jobs:
           body: |
             ### DailyTap ${{ steps.version.outputs.tag }}
             Download **`DailyTap-${{ steps.version.outputs.tag }}.apk`** below and tap to install on Android.
-            - Black & White OLED UI + live daily date & 7-day graph on widget
-            - In-app **Check for Updates** & **Share App Link** in Settings
+            - Black & White OLED UI + live daily date & responsive resizable widget
+            - In-app **Check Updates** & **Share App Link** in Settings
+            - Built by **Rishab** · **Team elavanX** ([@_elavanx_](https://www.instagram.com/_elavanx_/))
           files: DailyTap-${{ steps.version.outputs.tag }}.apk
           make_latest: true
           generate_release_notes: false

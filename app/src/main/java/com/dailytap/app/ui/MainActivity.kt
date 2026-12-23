@@ -122,6 +122,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnSaveSettings.setOnClickListener { saveSettings() }
         binding.btnCheckUpdate.setOnClickListener { checkForUpdates(userTriggered = true) }
         binding.btnShareApp.setOnClickListener { shareAppLink() }
+        binding.btnOpenInstagram.setOnClickListener { openTeamInstagram() }
     }
 
     private fun refreshAll() {
@@ -479,11 +480,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun shareAppLink() {
-        val text = "Track daily expenses in one tap with DailyTap (home screen widget + live graph):\n${UpdateChecker.RELEASES_PAGE_URL}"
+        val text = "Track daily expenses in one tap with DailyTap (by Rishab · Team elavanX):\n${UpdateChecker.RELEASES_PAGE_URL}"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(intent, "Share DailyTap"))
+    }
+
+    private fun openTeamInstagram() {
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/_elavanx_/"))
+            startActivity(intent)
+        }.onFailure {
+            Toast.makeText(this, "Could not open Instagram", Toast.LENGTH_SHORT).show()
+        }
     }
 }
