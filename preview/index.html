@@ -71,7 +71,7 @@
       display: grid; grid-template-columns: repeat(4, 1fr) 42px; gap: 5px; margin-top: 10px;
     }
     .w-btn {
-      height: 38px; border-radius: 12px; border: 1px solid #303030;
+      height: 36px; border-radius: 999px; border: 1px solid #3a3a3a;
       background: #1c1c1c; color: #fff; font-weight: 700; font-size: 11px; cursor: pointer;
     }
     .w-btn:hover { background: #2c2c2c; }
@@ -358,7 +358,7 @@
       const t = new Date();
       const d = (offset) => { const x = new Date(t); x.setDate(t.getDate() - offset); return dateKeyOf(x); };
       return {
-        currency: "₹", budget: 300, presets: [10, 20, 50, 100],
+        currency: "₹", budget: 300, presets: [10, 50, 100, 1000],
         simDateKey: d(0), selectedMonth: monthKeyOf(d(0)), nextId: 8,
         expenses: [
           { id: 1, amount: 20, note: "Chai & biscuit", category: "Food", dateKey: d(0), time: "9:15 AM" },
@@ -412,66 +412,77 @@
       const W = canvas.width, H = canvas.height;
       ctx.clearRect(0, 0, W, H);
       if (!series.length) return;
-      const padL = 16, padR = 16, padT = 30, padB = 42;
-      const cW = W - padL - padR, cH = H - padT - padB;
-      const baseY = padT + cH;
+
+      const yAxisW = 62;
+      const boxL = yAxisW + 10, boxR = W - 6, boxT = 10, boxB = H - 32;
+      const boxW = boxR - boxL, boxH = boxB - boxT;
       const peak = Math.max(...series.map((s) => s.total), 0);
-      const maxV = Math.max(peak, opts.budget || 0, 1);
+      const maxV = Math.max(peak, opts.budget || 0, 10);
+      const midV = maxV / 2;
 
-      ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(W - padR, baseY); ctx.stroke();
+      // Bordered graph box
+      ctx.fillStyle = "#0a0a0a";
+      ctx.strokeStyle = "#3a3a3a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(boxL, boxT, boxW, boxH, 16);
+      ctx.fill(); ctx.stroke();
 
-      if (opts.budget > 0) {
-        const by = baseY - (opts.budget / maxV) * cH;
-        ctx.save(); ctx.strokeStyle = "#666"; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(padL, by); ctx.lineTo(W - padR, by); ctx.stroke();
-        ctx.restore();
-      }
+      const innerL = boxL + 14, innerR = boxR - 18, innerT = boxT + 14, innerB = boxB - 14;
+      const cW = innerR - innerL, cH = innerB - innerT;
+      const midY = innerT + cH / 2;
 
-      const slot = cW / series.length;
-      const barW = slot * (opts.compact ? 0.62 : 0.48);
-      const r = opts.compact ? 4 : 10;
+      // Horizontal gridlines
+      ctx.strokeStyle = "#222222"; ctx.lineWidth = 1.5;
+      [innerT, midY, innerB].forEach((gy) => {
+        ctx.beginPath(); ctx.moveTo(boxL + 4, gy); ctx.lineTo(boxR - 4, gy); ctx.stroke();
+      });
 
-      const roundRect = (x, y, w, h, rad) => {
-        rad = Math.min(rad, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + rad, y);
-        ctx.arcTo(x + w, y, x + w, y + h, rad);
-        ctx.arcTo(x + w, y + h, x, y + h, rad);
-        ctx.arcTo(x, y + h, x, y, rad);
-        ctx.arcTo(x, y, x + w, y, rad);
-        ctx.closePath(); ctx.fill();
-      };
+      // Left Y-axis labels
+      ctx.fillStyle = "#a3a3a3"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(compactAmt(maxV), yAxisW, innerT + 7);
+      ctx.fillStyle = "#7a7a7a";
+      ctx.fillText(compactAmt(midV), yAxisW, midY + 7);
+      ctx.fillStyle = "#666666";
+      ctx.fillText("0", yAxisW, innerB + 7);
 
-      series.forEach((s, i) => {
-        const cx = padL + slot * i + slot / 2;
-        const x = cx - barW / 2;
-        const isToday = s.key === state.simDateKey;
-        const isHi = isToday || (opts.compact && peak > 0 && s.total === peak);
-        if (!opts.compact) { ctx.fillStyle = "#1c1c1c"; roundRect(x, padT, barW, cH - 2, r); }
-        if (s.total > 0) {
-          const bh = Math.max((s.total / maxV) * (cH - 4), 10);
-          const y = baseY - bh - 2;
-          ctx.fillStyle = isHi ? "#ffffff" : "#666666";
-          roundRect(x, y, barW, bh, r);
-          if (!opts.compact && (isToday || s.total === peak || opts.showAllValues)) {
-            ctx.fillStyle = isToday ? "#ffffff" : "#a3a3a3";
-            ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText(compactAmt(s.total), cx, Math.max(20, y - 8));
-          }
-        } else if (!opts.compact && isToday) {
-          ctx.fillStyle = "#ffffff"; roundRect(x, baseY - 8, barW, 6, 3);
+      const n = series.length;
+      const stepX = n > 1 ? cW / (n - 1) : 0;
+      const pts = series.map((s, i) => ({
+        x: n > 1 ? innerL + i * stepX : innerL + cW / 2,
+        y: innerB - Math.min(1, s.total / maxV) * cH,
+        s
+      }));
+
+      // Monochrome area fill
+      ctx.fillStyle = "#222222";
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, innerB);
+      pts.forEach((p) => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(pts[n - 1].x, innerB);
+      ctx.closePath(); ctx.fill();
+
+      // Crisp pure-white zig-zag line
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+
+      // Dots
+      pts.forEach((p, i) => {
+        if (!opts.compact || i === n - 1) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(p.x, p.y, i === n - 1 ? 6.5 : 3.5, 0, Math.PI * 2); ctx.fill();
         }
-
-        ctx.textAlign = "center"; ctx.font = "bold 21px sans-serif";
+        ctx.textAlign = "center"; ctx.font = "bold 18px sans-serif";
         if (opts.compact) {
-          if (s.day === 1 || s.day % 5 === 0 || i === series.length - 1) {
-            ctx.fillStyle = isHi ? "#ffffff" : "#737373";
-            ctx.fillText(String(s.day), cx, H - 10);
+          if (p.s.day === 1 || p.s.day % 5 === 0 || i === n - 1) {
+            ctx.fillStyle = p.s.key === state.simDateKey ? "#ffffff" : "#737373";
+            ctx.fillText(String(p.s.day), p.x, H - 8);
           }
         } else {
-          ctx.fillStyle = isToday ? "#ffffff" : "#737373";
-          ctx.fillText(opts.showDayNum ? `${s.letter} ${s.day}` : s.letter, cx, H - 10);
+          ctx.fillStyle = p.s.key === state.simDateKey ? "#ffffff" : "#737373";
+          ctx.fillText(p.s.letter, p.x, H - 8);
         }
       });
     }

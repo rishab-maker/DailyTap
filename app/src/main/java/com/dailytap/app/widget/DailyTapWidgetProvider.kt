@@ -19,7 +19,6 @@ import com.dailytap.app.receiver.MidnightScheduler
 import com.dailytap.app.ui.MainActivity
 import com.dailytap.app.ui.QuickAddActivity
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 class DailyTapWidgetProvider : AppWidgetProvider() {
 
@@ -86,40 +85,6 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
         const val ACTION_REFRESH_WIDGET = "com.dailytap.app.ACTION_REFRESH_WIDGET"
         const val EXTRA_AMOUNT = "extra_amount"
 
-        private val PAST_BAR_RES = intArrayOf(
-            R.drawable.widget_bar_past_0,
-            R.drawable.widget_bar_past_1,
-            R.drawable.widget_bar_past_2,
-            R.drawable.widget_bar_past_3,
-            R.drawable.widget_bar_past_4,
-            R.drawable.widget_bar_past_5,
-            R.drawable.widget_bar_past_6,
-            R.drawable.widget_bar_past_7,
-            R.drawable.widget_bar_past_8
-        )
-
-        private val TODAY_BAR_RES = intArrayOf(
-            R.drawable.widget_bar_today_0,
-            R.drawable.widget_bar_today_1,
-            R.drawable.widget_bar_today_2,
-            R.drawable.widget_bar_today_3,
-            R.drawable.widget_bar_today_4,
-            R.drawable.widget_bar_today_5,
-            R.drawable.widget_bar_today_6,
-            R.drawable.widget_bar_today_7,
-            R.drawable.widget_bar_today_8
-        )
-
-        private val BAR_IMG_IDS = intArrayOf(
-            R.id.ivBar1, R.id.ivBar2, R.id.ivBar3,
-            R.id.ivBar4, R.id.ivBar5, R.id.ivBar6, R.id.ivBar7
-        )
-
-        private val BAR_LBL_IDS = intArrayOf(
-            R.id.tvBar1, R.id.tvBar2, R.id.tvBar3,
-            R.id.tvBar4, R.id.tvBar5, R.id.tvBar6, R.id.tvBar7
-        )
-
         fun updateAllWidgets(context: Context) {
             runCatching {
                 val manager = AppWidgetManager.getInstance(context)
@@ -139,7 +104,7 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_dailytap)
             try {
-                // Responsive sizing: adapt widget sections cleanly to whatever space the user picks.
+                // Responsive sizing for every launcher cell size (4x3, 4x2, 4x1, 2x2)
                 val opts = overrideOptions ?: runCatching {
                     appWidgetManager.getAppWidgetOptions(appWidgetId)
                 }.getOrNull()
@@ -202,26 +167,27 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                     if (budget > 0L && todayTotal > budget) Color.WHITE else Color.parseColor("#8A8A8A")
                 )
 
-                // Pure XML 7-day bar graph (zero Bitmap / zero Binder IPC overflow risk)
-                val maxVal = max(weeklySeries.maxOfOrNull { it.second } ?: 0L, budget)
-                for (i in 0 until 7) {
-                    val item = weeklySeries.getOrNull(i) ?: continue
-                    val isToday = item.first == todayKey
-                    val level = if (item.second <= 0L || maxVal <= 0L) {
-                        0
-                    } else {
-                        ((item.second.toFloat() / maxVal.toFloat()) * 8f).roundToInt().coerceIn(1, 8)
+                // Y-axis ticks + compact zig-zag line graph bitmap (only rendered when visible)
+                if (showChart) {
+                    val values = weeklySeries.map { it.second }
+                    val rawMax = values.maxOrNull() ?: 0L
+                    val scaleMax = max(rawMax, 1000L) // minimum ₹10 scale so axis looks crisp
+                    val scaleMid = scaleMax / 2L
+
+                    views.setTextViewText(R.id.tvYMax, Formatters.formatCompactAmount(scaleMax))
+                    views.setTextViewText(R.id.tvYMid, Formatters.formatCompactAmount(scaleMid))
+                    views.setTextViewText(R.id.tvYMin, "0")
+
+                    runCatching {
+                        val bmp = LineChartRenderer.renderLineGraph(
+                            valuesPaise = values.map { if (scaleMax > 0L) (it * 1000L / scaleMax) else 0L },
+                            widthPx = 340,
+                            heightPx = 88
+                        )
+                        views.setImageViewBitmap(R.id.ivLineChart, bmp)
                     }
-                    val resId = if (isToday) TODAY_BAR_RES[level] else PAST_BAR_RES[level]
-                    views.setImageViewResource(BAR_IMG_IDS[i], resId)
-                    views.setTextViewText(BAR_LBL_IDS[i], Formatters.shortWeekdayLetter(item.first))
-                    views.setTextColor(
-                        BAR_LBL_IDS[i],
-                        if (isToday) Color.WHITE else Color.parseColor("#737373")
-                    )
                 }
 
-                // Bind open-app click
                 val openAppIntent = Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
@@ -234,10 +200,8 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.widgetHeader, openAppPi)
                 views.setOnClickPendingIntent(R.id.widgetChartRow, openAppPi)
 
-                // Bind 4 quick-add buttons (exact v1.0 working broadcast pattern)
-                val btnIds = listOf(R.id.btnQuick1, R.id.btnQuick2, R.id.btnQuick3, R.id.btnQuick4)
                 presets.forEachIndexed { index, amount ->
-                    views.setTextViewText(btnIds[index], Formatters.formatCompactPreset(currency, amount))
+                    views.setTextViewText(quickBtnIds[index], Formatters.formatCompactPreset(currency, amount))
                     val quickIntent = Intent(context, DailyTapWidgetProvider::class.java).apply {
                         action = ACTION_QUICK_ADD
                         putExtra(EXTRA_AMOUNT, amount)
@@ -248,7 +212,7 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                         quickIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    views.setOnClickPendingIntent(btnIds[index], quickPi)
+                    views.setOnClickPendingIntent(quickBtnIds[index], quickPi)
                 }
 
                 val customIntent = Intent(context, QuickAddActivity::class.java).apply {
@@ -262,7 +226,7 @@ class DailyTapWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.btnQuickCustom, customPi)
             } catch (_: Throwable) {
-                // Keep initialLayout visible if anything unexpected happens.
+                // Keep widget visible even if a single render step fails.
             }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)

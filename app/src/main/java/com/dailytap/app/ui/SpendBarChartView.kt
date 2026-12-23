@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -26,17 +27,17 @@ class SpendBarChartView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private fun dp(v: Float) = v * density
 
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#1A1A1A")
+    private val boxBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#333333")
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1f)
     }
-    private val pastPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#595959")
+    private val boxBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#0A0A0A")
+        style = Paint.Style.FILL
     }
-    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-    }
-    private val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#2B2B2B")
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#222222")
         strokeWidth = dp(1f)
     }
     private val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -45,17 +46,35 @@ class SpendBarChartView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         pathEffect = DashPathEffect(floatArrayOf(dp(4f), dp(4f)), 0f)
     }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        textSize = dp(10.5f)
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#222222")
+        style = Paint.Style.FILL
+    }
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        strokeWidth = dp(2f)
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.FILL
+    }
+    private val yLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.RIGHT
+        textSize = dp(9.5f)
+        color = Color.parseColor("#8A8A8A")
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
-    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val xLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = dp(9.5f)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
-    private val rect = RectF()
+    private val boxRect = RectF()
+    private val linePath = Path()
+    private val fillPath = Path()
 
     fun setData(
         data: List<Pair<String, Long>>,
@@ -74,75 +93,110 @@ class SpendBarChartView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (series.isEmpty()) return
 
-        val padL = dp(6f)
-        val padR = dp(6f)
-        val padT = dp(20f)
-        val padB = dp(24f)
+        val yAxisW = dp(38f)
+        val boxLeft = yAxisW + dp(6f)
+        val boxRight = width - dp(4f)
+        val boxTop = dp(8f)
+        val boxBottom = height - dp(22f)
 
-        val chartW = width - padL - padR
-        val chartH = height - padT - padB
-        if (chartW <= 0f || chartH <= 0f) return
+        val boxW = boxRight - boxLeft
+        val boxH = boxBottom - boxTop
+        if (boxW <= 0f || boxH <= 0f) return
 
-        val baselineY = padT + chartH
         val peakVal = series.maxOf { it.second }
-        val maxVal = max(peakVal, budgetPaise).let { if (it > 0L) it else 1L }
+        val scaleMax = max(max(peakVal, budgetPaise), 1000L) // minimum ₹10 scale
+        val scaleMid = scaleMax / 2L
 
-        canvas.drawLine(padL, baselineY, width - padR, baselineY, baselinePaint)
+        // Bordered graph frame
+        boxRect.set(boxLeft, boxTop, boxRight, boxBottom)
+        canvas.drawRoundRect(boxRect, dp(10f), dp(10f), boxBgPaint)
+        canvas.drawRoundRect(boxRect, dp(10f), dp(10f), boxBorderPaint)
 
+        val innerPadL = dp(8f)
+        val innerPadR = dp(10f)
+        val innerPadT = dp(10f)
+        val innerPadB = dp(10f)
+        val chartW = boxW - innerPadL - innerPadR
+        val chartH = boxH - innerPadT - innerPadB
+        val chartLeft = boxLeft + innerPadL
+        val chartTop = boxTop + innerPadT
+        val chartBottom = chartTop + chartH
+        val chartMid = chartTop + chartH / 2f
+
+        // Horizontal gridlines
+        canvas.drawLine(boxLeft + dp(2f), chartTop, boxRight - dp(2f), chartTop, gridPaint)
+        canvas.drawLine(boxLeft + dp(2f), chartMid, boxRight - dp(2f), chartMid, gridPaint)
+        canvas.drawLine(boxLeft + dp(2f), chartBottom, boxRight - dp(2f), chartBottom, gridPaint)
+
+        // Optional dashed budget reference line
         if (budgetPaise > 0L) {
-            val by = baselineY - (budgetPaise.toFloat() / maxVal.toFloat()) * chartH
-            canvas.drawLine(padL, by, width - padR, by, dashPaint)
+            val by = chartBottom - (budgetPaise.toFloat() / scaleMax.toFloat()).coerceIn(0f, 1f) * chartH
+            canvas.drawLine(boxLeft + dp(2f), by, boxRight - dp(2f), by, dashPaint)
         }
 
-        val count = series.size
-        val slotW = chartW / count
-        val barW = if (compactMode) slotW * 0.62f else slotW * 0.50f
-        val corner = if (compactMode) dp(2.5f) else dp(6f)
+        // Left Y-axis labels (max, mid, 0)
+        canvas.drawText(Formatters.formatCompactAmount(scaleMax), yAxisW, chartTop + dp(3f), yLabelPaint)
+        canvas.drawText(Formatters.formatCompactAmount(scaleMid), yAxisW, chartMid + dp(3f), yLabelPaint)
+        canvas.drawText("0", yAxisW, chartBottom + dp(3f), yLabelPaint)
+
+        // Zig-zag line + soft fill
+        val n = series.size
+        val stepX = if (n > 1) chartW / (n - 1) else 0f
+        linePath.reset()
+        fillPath.reset()
+
+        var lastX = chartLeft
+        var lastY = chartBottom
 
         series.forEachIndexed { i, (dateKey, amountPaise) ->
-            val cx = padL + slotW * i + slotW / 2f
-            val left = cx - barW / 2f
-            val right = cx + barW / 2f
-            val isHighlight = dateKey == highlightKey || (compactMode && peakVal > 0L && amountPaise == peakVal)
+            val x = if (n > 1) chartLeft + i * stepX else chartLeft + chartW / 2f
+            val ratio = (amountPaise.toFloat() / scaleMax.toFloat()).coerceIn(0f, 1f)
+            val y = chartBottom - ratio * chartH
 
-            if (!compactMode) {
-                rect.set(left, padT, right, baselineY - dp(1f))
-                canvas.drawRoundRect(rect, corner, corner, trackPaint)
+            if (i == 0) {
+                linePath.moveTo(x, y)
+                fillPath.moveTo(x, chartBottom)
+                fillPath.lineTo(x, y)
+            } else {
+                linePath.lineTo(x, y)
+                fillPath.lineTo(x, y)
             }
+            lastX = x
+            lastY = y
 
-            if (amountPaise > 0L) {
-                val rawH = (amountPaise.toFloat() / maxVal.toFloat()) * (chartH - dp(2f))
-                val barH = max(rawH, dp(4f))
-                val top = baselineY - barH - dp(1f)
-                rect.set(left, top, right, baselineY - dp(1f))
-                canvas.drawRoundRect(rect, corner, corner, if (isHighlight) highlightPaint else pastPaint)
-
-                if (!compactMode) {
-                    valuePaint.color = if (dateKey == highlightKey) Color.WHITE else Color.parseColor("#A3A3A3")
-                    canvas.drawText(
-                        Formatters.formatCompactAmount(amountPaise),
-                        cx,
-                        max(dp(10f), top - dp(5f)),
-                        valuePaint
-                    )
-                }
-            } else if (!compactMode && dateKey == highlightKey) {
-                rect.set(left, baselineY - dp(4f), right, baselineY - dp(1f))
-                canvas.drawRoundRect(rect, dp(2f), dp(2f), highlightPaint)
-            }
-
-            // Labels
+            // X-axis labels
             if (compactMode) {
                 val dayNum = Formatters.shortDayNumber(dateKey).toIntOrNull() ?: 0
-                if (dayNum == 1 || dayNum % 5 == 0 || i == count - 1) {
-                    labelPaint.color = if (isHighlight) Color.WHITE else Color.parseColor("#737373")
-                    canvas.drawText(dayNum.toString(), cx, height - dp(6f), labelPaint)
+                if (dayNum == 1 || dayNum % 5 == 0 || i == n - 1) {
+                    xLabelPaint.color = if (dateKey == highlightKey) Color.WHITE else Color.parseColor("#737373")
+                    canvas.drawText(dayNum.toString(), x, height - dp(5f), xLabelPaint)
                 }
             } else {
-                labelPaint.color = if (dateKey == highlightKey) Color.WHITE else Color.parseColor("#737373")
-                val lbl = "${Formatters.shortWeekdayLetter(dateKey)} ${Formatters.shortDayNumber(dateKey)}"
-                canvas.drawText(lbl, cx, height - dp(6f), labelPaint)
+                xLabelPaint.color = if (dateKey == highlightKey) Color.WHITE else Color.parseColor("#737373")
+                canvas.drawText(Formatters.shortWeekdayLetter(dateKey), x, height - dp(5f), xLabelPaint)
             }
+        }
+
+        fillPath.lineTo(lastX, chartBottom)
+        fillPath.close()
+
+        canvas.drawPath(fillPath, fillPaint)
+        canvas.drawPath(linePath, linePaint)
+
+        // Small white dots on non-zero points (for weekly view) + larger dot on last point
+        if (!compactMode) {
+            series.forEachIndexed { i, (dateKey, amountPaise) ->
+                val x = if (n > 1) chartLeft + i * stepX else chartLeft + chartW / 2f
+                val ratio = (amountPaise.toFloat() / scaleMax.toFloat()).coerceIn(0f, 1f)
+                val y = chartBottom - ratio * chartH
+                if (dateKey == highlightKey || i == n - 1) {
+                    canvas.drawCircle(x, y, dp(3.5f), dotPaint)
+                } else if (amountPaise > 0L) {
+                    canvas.drawCircle(x, y, dp(2f), dotPaint)
+                }
+            }
+        } else {
+            canvas.drawCircle(lastX, lastY, dp(3f), dotPaint)
         }
     }
 }

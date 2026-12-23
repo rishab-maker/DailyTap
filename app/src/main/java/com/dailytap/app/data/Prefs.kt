@@ -10,7 +10,7 @@ object Prefs {
     private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
 
     const val DEFAULT_CURRENCY = "₹"
-    const val DEFAULT_PRESETS_CSV = "10,20,50,100"
+    const val DEFAULT_PRESETS_CSV = "10,50,100,1000"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -36,7 +36,7 @@ object Prefs {
         val parsed = raw.split(",")
             .mapNotNull { it.trim().toIntOrNull() }
             .filter { it in 1..100000 }
-        return if (parsed.size == 4) parsed else listOf(10, 20, 50, 100)
+        return if (parsed.size == 4) parsed else listOf(10, 50, 100, 1000)
     }
 
     fun setQuickPresets(context: Context, values: List<Int>) {
