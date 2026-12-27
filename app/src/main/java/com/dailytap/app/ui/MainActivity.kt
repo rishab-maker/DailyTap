@@ -1,7 +1,10 @@
 package com.dailytap.app.ui
 
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -25,6 +28,7 @@ import com.dailytap.app.data.UpdateChecker
 import com.dailytap.app.data.UpdateInfo
 import com.dailytap.app.databinding.ActivityMainBinding
 import com.dailytap.app.databinding.ActivityQuickAddBinding
+import com.dailytap.app.databinding.DialogDonateBinding
 import com.dailytap.app.receiver.MidnightScheduler
 import com.dailytap.app.widget.DailyTapWidgetProvider
 import com.google.android.material.chip.Chip
@@ -123,6 +127,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCheckUpdate.setOnClickListener { checkForUpdates(userTriggered = true) }
         binding.btnShareApp.setOnClickListener { shareAppLink() }
         binding.btnOpenInstagram.setOnClickListener { openTeamInstagram() }
+        binding.btnDonate.setOnClickListener { showDonateDialog() }
     }
 
     private fun refreshAll() {
@@ -525,5 +530,31 @@ class MainActivity : AppCompatActivity() {
         }.onFailure {
             Toast.makeText(this, "Could not open Instagram", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun showDonateDialog() {
+        val upiId = "7012548282@fam"
+        val donateBinding = DialogDonateBinding.inflate(LayoutInflater.from(this))
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(donateBinding.root)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        donateBinding.tvUpiId.text = upiId
+        donateBinding.btnCopyUpi.setOnClickListener {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("UPI ID", upiId))
+            Toast.makeText(this, "UPI ID copied: $upiId", Toast.LENGTH_SHORT).show()
+        }
+        donateBinding.btnOpenUpi.setOnClickListener {
+            val uri = Uri.parse("upi://pay?pa=$upiId&pn=Rishab&cu=INR")
+            runCatching {
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, uri), "Donate via UPI"))
+            }.onFailure {
+                Toast.makeText(this, "No UPI app found — scan the QR or copy UPI ID", Toast.LENGTH_SHORT).show()
+            }
+        }
+        donateBinding.btnCloseDonate.setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 }
